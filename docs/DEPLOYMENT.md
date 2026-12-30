@@ -7,36 +7,30 @@ What is deployed right now is stated once, in the [README](../README.md)
 additional-user provisioning, a portable backup download and a cross-device
 smoke test.
 
-### Pending release — Phases 13–21
+### Release of 30 December 2026 — Phases 13–21 and the redesign
 
-Five migrations are in the repository and not on the hosted project:
+Live, from `main` at `6f5fd92`. In this order:
 
-```text
-20261230100000_procurement_analysis.sql
-20261230110000_operations_tables.sql
-20261230120000_operations_views.sql
-20261230130000_operations_functions.sql
-20261230140000_restore.sql
-```
+1. Dump set taken; `data.sql` held the company, its users and its records.
+2. The dry run listed exactly five migrations, `20261230100000` to
+   `20261230140000`, and they were applied. History matches 18/18, and the row
+   counts of the existing tables were the same afterwards.
+3. Advisor gate passed with its one documented exception; `verify:hosted` 18/18,
+   before and after the client was published.
+4. Client published with the Vercel CLI from a clean checkout of `main`. The
+   response headers of `vercel.json` are served, and the sign-in screen opened
+   in Chromium and WebKit.
 
-They only add; applying them to a copy of the live schema with rows in it left
-every existing row unchanged. **Order matters:** the new client calls functions
-that these migrations create, so publish it after them. The current client keeps
-working on the new schema in between.
+`config.toml` had changed in comments only and the Edge Functions not at all, so
+neither was pushed. **Not checked by this release:** the screens behind a real
+sign-in on the hosted project.
 
-1. Take the dump set (step 4 below) and check that `data.sql` is not empty.
-2. `npx supabase db push --linked --dry-run` must list exactly the five files.
-3. `npx supabase db push --linked`, then steps 8–10 below.
-4. Publish the client on Vercel.
-5. Sign in, download a company backup, and open Teklif Analizi and Stok.
+These five files are now applied: a correction needs a new migration, never an
+edit. There is no downgrade script. Going back means publishing the previous
+client, which ignores the new tables.
 
-The audit fixes (Audits B and C) edited these five files in place, because none
-of them had been applied anywhere but locally. **Apply them only from a commit
-that contains `supabase/tests/130_audit_b_c.test.sql`**: once pushed, a migration
-file never runs again, and a later correction would need a new one.
-
-There is no downgrade script. Going back means publishing the previous client,
-which ignores the new tables.
+**Run the three `db dump` commands one after another.** Each one renews the
+temporary login the CLI uses, so parallel dumps fail and leave empty files.
 
 *The paragraphs below record each earlier deployment as it happened.*
 
@@ -671,8 +665,15 @@ then sign in once and open a list.
 
 **A push to `main` deploys nothing.** The Vercel project `landedcompare` is not
 connected to a Git repository (confirmed in its Settings → Git page,
-2026-12-30); the last production deployment is from 26 September 2026. A release
-is therefore a separate, manual step. If a repository is ever connected there,
+2026-12-30). A release is therefore a separate, manual step, from a clean
+checkout of `main`:
+
+```bash
+npx vercel@latest link --project landedcompare
+npx vercel@latest deploy --prod
+```
+
+`npx vercel@latest rollback` puts the previous client back. If a repository is ever connected there,
 every push to `main` goes live at once — require the CI checks to pass first.
 
 The project is on Vercel's **Hobby** plan, which Vercel limits to personal,

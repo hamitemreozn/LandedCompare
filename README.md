@@ -12,7 +12,7 @@ company who need to see the same numbers.
 | | Phases | State |
 | --- | --- | --- |
 | Live | 0–12, 12.6, 12.7 | catalogue, parties, company administration. Audit A: PASS |
-| Built and tested locally, **not live** | 13–15 | projects, quotes, costs, exchange rates, comparison |
+| Live since 30 December 2026 | 13–15 | projects, quotes, costs, exchange rates, comparison |
 | | 16–20 | stock ledger, purchasing, inbound, reservations, dispatch, count, CSV |
 | | 21 | whole-company backup and restore |
 | | 22, in part | end-to-end scenario, upgrade rehearsal, load timing, accessibility scan |
@@ -21,7 +21,7 @@ company who need to see the same numbers.
 | | 22 | Windows and macOS packages; two-machine run; copy review with users |
 
 The interface was redesigned on 30 December 2026 ([Design System](docs/DESIGN_SYSTEM.md));
-like phases 13–22 it is not live yet.
+it went live the same day.
 
 What each phase left out is in the
 [Implementation Plan](docs/IMPLEMENTATION_PLAN.md), "Phases 13–22: what was
@@ -29,19 +29,18 @@ built".
 
 **Deployment.** Vercel serves the frontend at
 `https://landedcompare.vercel.app`; one Supabase Free project holds the data,
-with **13** of the repository's 18 migrations applied and
-`admin-provision-user` as its only Edge Function. The five pending migrations
-must be applied before the new client is published
-([Deployment](docs/DEPLOYMENT.md), "Pending release"). Site URL, redirects and
+with all 18 of the repository's migrations applied and
+`admin-provision-user` as its only Edge Function
+([Deployment](docs/DEPLOYMENT.md), "Release of 30 December 2026"). Site URL, redirects and
 custom SMTP are configured, and real users have been onboarded by e-mail
 invitation. The security advisor's one accepted warning is
 `auth_leaked_password_protection`, unavailable on the Free plan.
 
-**Before entering real data.** The version that is live today can download a
-backup but **not restore one**, and the Free plan makes no automatic backups.
-The weekly dump set in [Deployment](docs/DEPLOYMENT.md) is the only full
-recovery path until the pending release is out, and remains the only one that
-includes user accounts afterwards.
+**Before entering real data.** The application can download a company backup and
+restore it, but a restore has **not been rehearsed on a fresh hosted project**,
+and the Free plan makes no automatic backups.
+The weekly dump set in [Deployment](docs/DEPLOYMENT.md) is the only copy that
+includes user accounts.
 
 Current test totals are in [Testing](docs/TESTING.md), "Current totals". CI
 runs every suite on each pull request and on `main`.
