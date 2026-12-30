@@ -124,8 +124,8 @@ export function PurchaseOrderForm({ order, locale, onStored, onReload, onCancel 
     onStored!(await gateway.operations.setPurchaseOrderStatus(organization.id, id, order!.version, next, next === 'ORDERED' ? today() : undefined))
   })
   const toShip = order === undefined || status !== 'ORDERED' ? [] : linesLeftToShip(order)
-  const createShipment = () => action.run(async () => {
-    const shipment = await gateway.operations.createInboundShipment(organization.id, crypto.randomUUID(), order!.supplierId, {}, toShip)
+  const createShipment = () => action.run(async (confirmed) => {
+    const shipment = await gateway.operations.createInboundShipment(organization.id, crypto.randomUUID(), order!.supplierId, {}, toShip, confirmed)
     navigateTo(hrefFor('inbound', shipment.id))
   })
 

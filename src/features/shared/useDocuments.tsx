@@ -1,7 +1,7 @@
 /** Loading, acting on and confirming operational documents — the same three steps on every screen. */
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { isCloudError } from '../../cloud'
+import { CONFIRMABLE_REFUSALS, isCloudError, type CloudError, type ConfirmableRefusal, type Confirmed } from '../../cloud'
 import { ConfirmDialog } from '../../ui/ConfirmDialog'
 import { useDataErrorMessage } from './useDataErrorMessage'
 
@@ -39,16 +39,23 @@ export function useLoaded<T>(load: () => Promise<T>): Loaded<T> {
   return { data, failure, reload, replace }
 }
 
+/** A write that is told which risks the user has accepted so far. */
+type Write = (confirmed: Confirmed) => Promise<void>
+
 export interface Action {
   readonly busy: boolean
   readonly failure: unknown
   /**
-   * Runs one write. When the server says stock would run short, asks, and on
-   * a yes runs it again with `confirmed` true.
+   * Runs one write. When the server names a risk, asks about that risk, and on
+   * a yes runs it again with it accepted. A second risk is a second question.
    */
-  readonly run: (write: (confirmed: boolean) => Promise<void>) => void
+  readonly run: (write: Write) => void
   readonly clear: () => void
   readonly dialog: ReactNode
+}
+
+function confirmable(cause: unknown, confirmed: Confirmed): cause is CloudError & { readonly code: ConfirmableRefusal } {
+  return isCloudError(cause) && (CONFIRMABLE_REFUSALS as readonly string[]).includes(cause.code) && !(confirmed as readonly string[]).includes(cause.code)
 }
 
 export function useAction(): Action {
@@ -56,31 +63,34 @@ export function useAction(): Action {
   const describe = useDataErrorMessage()
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<unknown>()
-  const [asking, setAsking] = useState<{ reason: unknown; write: (confirmed: boolean) => Promise<void> }>()
+  const [asking, setAsking] = useState<{ reason: CloudError; accept: Confirmed; write: Write }>()
 
-  const attempt = useCallback(async (write: (confirmed: boolean) => Promise<void>, confirmed: boolean) => {
+  const attempt = useCallback(async (write: Write, confirmed: Confirmed) => {
     setBusy(true)
     setFailure(undefined)
     try {
       await write(confirmed)
     } catch (cause) {
-      if (!confirmed && isCloudError(cause) && (cause.code === 'NEGATIVE_STOCK' || cause.code === 'RESERVED_STOCK')) setAsking({ reason: cause, write })
+      if (confirmable(cause, confirmed)) setAsking({ reason: cause, accept: [...confirmed, cause.code], write })
       else setFailure(cause)
     } finally {
       setBusy(false)
     }
   }, [])
-  const run = useCallback((write: (confirmed: boolean) => Promise<void>) => void attempt(write, false), [attempt])
+  const run = useCallback((write: Write) => void attempt(write, []), [attempt])
   const clear = useCallback(() => setFailure(undefined), [])
   const cancel = useCallback(() => setAsking(undefined), [])
+  const products = asking?.reason.details?.products
 
   return {
     busy, failure, run, clear,
     dialog: asking === undefined ? null : (
       <ConfirmDialog
-        title={t('operations.confirm.title')} body={t('operations.confirm.body', { reason: describe(asking.reason) })} note={t('operations.confirm.note')}
+        key={asking.reason.code} title={t('operations.confirm.title')}
+        body={t(products === undefined ? 'operations.confirm.body' : 'operations.confirm.bodyFor', { reason: describe(asking.reason), products })}
+        note={asking.reason.code === 'NEGATIVE_STOCK' || asking.reason.code === 'RESERVED_STOCK' ? t('operations.confirm.note') : undefined}
         confirmLabel={t('operations.confirm.go')} cancelLabel={t('common.cancel')}
-        onConfirm={() => { setAsking(undefined); void attempt(asking.write, true) }} onCancel={cancel}
+        onConfirm={() => { setAsking(undefined); void attempt(asking.write, asking.accept) }} onCancel={cancel}
       />
     ),
   }

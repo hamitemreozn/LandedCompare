@@ -20,6 +20,7 @@ isimle belli olsun.
 | Stok rakamı raftakiyle tutmuyor | Ürünün hareket geçmişine bak. Yanlış hareketi *geri al*; nedeni bulunmuyorsa *Stok sayımı* gir. Hareketler silinmez, düzeltme de kayıt olarak kalır |
 | Yanlış mal kabul veya sevkiyat girildi | Belgeyi aç ve geri al. Stok ve rezervasyon birlikte düzelir |
 | "Bu kayıt siz düzenlerken başka bir yerde değiştirildi" | Yeniden yükle, güncel hâline bakıp tekrar gir |
+| "Yine de yap" sorusu çıktı | Uygulama bir riski ve ürünleri adıyla söylüyor: stok eksiye düşecek, başkasına ayrılmış mal gidecek, rezervasyondan fazlası gönderilecek ya da aynı mal için ikinci sevkiyat açılacak. Rafta durum gerçekten öyleyse onayla; değilse *İptal* deyip miktarı düzelt. Her risk ayrı sorulur |
 | "Kayıt yapma kapalı" | Bir geri yükleme sürüyor ya da yarım kalmış. Görüntüleme çalışır. Süren yoksa şirket sahibi Şirket ekranından açar |
 | Sunucuya ulaşılamıyor | Önce interneti kontrol et. İnternet varsa Supabase projesi hareketsizlikten duraklamış olabilir; Supabase panelinden devam ettirilir. Bu sırada kayıtları kâğıda yaz, uygulama çevrimdışı kayıt almaz |
 | Çok şey bozuldu, eski hâle dönmek gerekiyor | Aşağıya bak |

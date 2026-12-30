@@ -92,7 +92,7 @@ describe('operations over HTTP', () => {
   it('posts a retried movement once', async () => {
     const productId = await product('5')
     const movement = { id: id(), productId, type: 'POSITIVE_ADJUSTMENT', quantity: '1', occurredOn: today, reason: 'OTHER' } as const
-    expect(await settle([a.gateway.operations.postMovement(org, movement), a.gateway.operations.postMovement(org, movement)])).toEqual({ succeeded: 1, refusals: ['DUPLICATE_KEY'] })
+    expect(await settle([a.gateway.operations.postMovement(org, movement), a.gateway.operations.postMovement(org, movement)])).toEqual({ succeeded: 2, refusals: [] })
     expect((await a.gateway.operations.readStock(org, productId)).physical).toBe('6')
   })
 

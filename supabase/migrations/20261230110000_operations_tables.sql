@@ -305,6 +305,8 @@ create table app_data.inventory_movements (
   reversal_of_movement_id    uuid,
   -- True when somebody was told this would take stock below zero and went on.
   negative_confirmed         boolean not null default false,
+  -- The same for goods that were promised to a customer.
+  reserved_confirmed         boolean not null default false,
   note                       text,
   unique (id, product_id, type, organization_id),
   -- I10: at most one reversal, of the same product and the same type.
@@ -360,6 +362,9 @@ select app_private.install_business_table('inventory_movements', 'TENANT_APPEND_
 create function app_private.assert_stock_unit_unused()
 returns trigger language plpgsql security definer set search_path = '' as $$
 begin
+  -- A document line written at this moment holds a key-share lock on the
+  -- product, which an ordinary update does not wait for. This does.
+  perform 1 from app_data.products where id = new.id for update;
   if exists (select 1 from app_data.inventory_movements where product_id = new.id)
      or exists (select 1 from app_data.purchase_order_lines where product_id = new.id)
      or exists (select 1 from app_data.inventory_reservations where product_id = new.id)

@@ -58,6 +58,18 @@ describe('project draft', () => {
     })
   })
 
+  it('never compares a price per box as a price per piece', () => {
+    const draft = draftFromProject(project, 'tr')
+    const priced = (price: Partial<ReturnType<typeof emptyPrice>>) => readDraft({
+      ...draft, offers: [{ ...draft.offers[0]!, prices: { [NEEDLE]: { ...emptyPrice('PIECE'), unitPrice: '10', ...price } } }, draft.offers[1]!],
+    }, 'tr')
+    expect(priced({ quotedUnit: 'BOX' }).errors).toEqual({ [`price.${A}.${NEEDLE}.unitsPerQuotedUnit`]: 'form.requiredField' })
+    expect(priced({ quotedUnit: 'PIECE', unitsPerQuotedUnit: '50' }).errors).toEqual({ [`price.${A}.${NEEDLE}.quotedUnit`]: 'analysis.error.packNeedsUnit' })
+    expect(priced({ quotedUnit: 'BOX', unitsPerQuotedUnit: '50' }).errors).toEqual({})
+    // "One piece holds one piece" is true, and says nothing.
+    expect(priced({ unitsPerQuotedUnit: '1' }).content.quotes[0]!.items[0]).not.toHaveProperty('unitsPerQuotedUnit')
+  })
+
   it('refuses a discount above one hundred per cent and an unstated settlement precision', () => {
     const draft = draftFromProject({ ...project, baseCurrency: 'GBP', exchangeRates: [] }, 'en')
     const changed = { ...draft, offers: [{ ...emptyOffer(A, 'GBP'), costs: [{ ...emptyCost('GBP'), id: 'd', kind: 'DISCOUNT' as const, basis: 'PERCENTAGE' as const, rate: '101' }] }] }

@@ -52,7 +52,7 @@ export function MovementForm({ stock, movements, locale, onDone, onCancel }: {
     if (!reading.ok) return setError(t(reading.messageKey, { value: quantity }))
     action.run(async (confirmed) => {
       await gateway.operations.postMovement(organization.id, {
-        id, productId: stock.id, type, quantity: reading.value!, occurredOn, note: optionalText(note), confirmNegative: confirmed,
+        id, productId: stock.id, type, quantity: reading.value!, occurredOn, note: optionalText(note), confirmed,
         ...(adjustment ? { reason } : {}), ...(type === 'CUSTOMER_RETURN' && line !== '' ? { outboundShipmentLineId: line } : {}),
       })
       onDone()

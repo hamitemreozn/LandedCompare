@@ -157,6 +157,15 @@ begin
   return app_private.exact_decimal(app_private.doc_text(p_item, p_key, p_required, 80), p_key, p_allow_zero);
 end $$;
 
+-- One rule for every quantity that is not in its base unit: another unit says
+-- how much it holds, and the base unit holds exactly itself. A box nobody
+-- described would otherwise be counted, and priced, as one piece.
+create function app_private.unit_factor_valid(p_unit text, p_factor numeric, p_base_unit text)
+returns boolean language sql immutable set search_path = '' as $$
+  select case when p_unit = p_base_unit then coalesce(p_factor, 1) = 1 else p_factor is not null end;
+$$;
+revoke execute on function app_private.unit_factor_valid(text, numeric, text) from public, anon, authenticated, service_role;
+
 create function app_private.doc_boolean(p_item jsonb, p_key text)
 returns boolean language plpgsql set search_path = '' as $$
 begin
@@ -501,6 +510,10 @@ begin
       );
     end loop;
   end loop;
+  if exists (select 1 from app_data.quote_items i join app_data.requirement_items r on r.id = i.requirement_id
+      where i.project_id = p_id and not app_private.unit_factor_valid(i.quoted_unit, i.units_per_quoted_unit, r.comparison_unit)) then
+    perform app_private.refuse('RECORD_INVALID', 'unitsPerQuotedUnit');
+  end if;
 
   v_position := 0;
   for v_item in select * from app_private.doc_items(p_additional_costs, 1000, 'additionalCosts') loop

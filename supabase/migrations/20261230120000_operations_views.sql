@@ -15,7 +15,7 @@ select
   m.id, m.organization_id, m.sequence, m.product_id, p.sku, p.name as product_name,
   m.type, m.direction, m.quantity::text as quantity, m.unit, m.occurred_on::text as occurred_on,
   app_private.instant_text(m.recorded_at) as recorded_at, m.posted_by, m.source_kind, m.reason,
-  m.reversal_of_movement_id, m.negative_confirmed, m.note,
+  m.reversal_of_movement_id, m.negative_confirmed, m.reserved_confirmed, m.note,
   -- In the order things were recorded, which is the order the history is shown
   -- in: a back-dated entry changes the stock when it is entered.
   trim_scale(sum(case m.direction when 'IN' then m.quantity else -m.quantity end)
@@ -43,7 +43,7 @@ select
   app_private.instant_text(o.cancelled_at) as cancelled_at,
   o.created_by, o.updated_by, o.version, app_private.instant_text(o.created_at) as created_at, app_private.instant_text(o.updated_at) as updated_at,
   l.line_count, l.lines, trim_scale(l.total)::text as total,
-  case when l.shipped = 0 then 'NONE' when l.fully_shipped then 'FULL' else 'PARTIAL' end as shipment_progress,
+  case when l.shipped = 0 then 'NONE' when l.fully_covered then 'FULL' else 'PARTIAL' end as shipment_progress,
   case when l.received = 0 then 'NONE' when l.fully_received then 'FULL' else 'PARTIAL' end as receipt_progress
 from app_data.purchase_orders o
 join app_data.suppliers s on s.id = o.supplier_id
@@ -52,19 +52,30 @@ cross join lateral (
     count(*)::integer as line_count,
     coalesce(sum(x.ordered_quantity * x.unit_price_amount), 0) as total,
     coalesce(sum(x.shipped), 0) as shipped, coalesce(sum(x.received), 0) as received,
-    coalesce(bool_and(x.shipped >= x.ordered), false) as fully_shipped,
+    coalesce(bool_and(x.covered >= x.ordered), false) as fully_covered,
     coalesce(bool_and(x.received >= x.ordered), false) as fully_received,
     coalesce(jsonb_agg(jsonb_strip_nulls(jsonb_build_object(
       'id', x.id, 'productId', x.product_id, 'sku', x.sku, 'stockUnit', x.stock_unit, 'description', x.description,
       'orderedQuantity', x.ordered_quantity::text, 'orderedUnit', x.ordered_unit, 'unitsPerOrderedUnit', x.units_per_ordered_unit::text,
       'unitPrice', x.unit_price_amount::text, 'note', x.note, 'sourceQuoteItemId', x.source_quote_item_id, 'sourceRequirementId', x.source_requirement_id,
       'orderedStockQuantity', trim_scale(x.ordered)::text, 'shippedStockQuantity', trim_scale(x.shipped)::text,
-      'receivedStockQuantity', trim_scale(x.received)::text)) order by x.position), '[]'::jsonb) as lines
+      'receivedStockQuantity', trim_scale(x.received)::text,
+      'leftToShipStockQuantity', trim_scale(greatest(0, x.ordered - x.covered))::text)) order by x.position), '[]'::jsonb) as lines
   from (
     select pl.*, p.sku, p.stock_unit, pl.ordered_quantity * coalesce(pl.units_per_ordered_unit, 1) as ordered,
       coalesce((select sum(sl.shipped_quantity * coalesce(sl.units_per_shipped_unit, 1))
         from app_data.inbound_shipment_lines sl join app_data.inbound_shipments sh on sh.id = sl.inbound_shipment_id
         where sl.purchase_order_line_id = pl.id and sh.status <> 'CANCELLED'), 0) as shipped,
+      -- What no further shipment is needed for. A finished shipment brought
+      -- what it brought; the rest of it still has to be sent.
+      coalesce((select sum(case sh.status when 'CLOSED' then rc.quantity
+          else greatest(rc.quantity, sl.shipped_quantity * coalesce(sl.units_per_shipped_unit, 1)) end)
+        from app_data.inbound_shipment_lines sl join app_data.inbound_shipments sh on sh.id = sl.inbound_shipment_id
+        cross join lateral (select coalesce(sum(case m.direction when 'IN' then m.quantity else -m.quantity end), 0) as quantity
+          from app_data.warehouse_receipt_lines wl
+          join app_data.inventory_movements m on m.warehouse_receipt_line_id = wl.id and m.type = 'PURCHASE_RECEIPT'
+          where wl.inbound_shipment_line_id = sl.id) rc
+        where sl.purchase_order_line_id = pl.id and sh.status <> 'CANCELLED'), 0) as covered,
       coalesce((select sum(case m.direction when 'IN' then m.quantity else -m.quantity end)
         from app_data.inbound_shipment_lines sl
         join app_data.warehouse_receipt_lines wl on wl.inbound_shipment_line_id = sl.id
@@ -154,8 +165,11 @@ left join app_data.customers c on c.id = h.customer_id;
 
 -- The stock position. `id` is the product: one row each, moved or not.
 --
--- The incoming columns OVERLAP `on_order` by design (§9): they say where
--- inside that total the goods are. `not_shipped` is the remainder.
+-- The incoming columns are a breakdown of `on_order` (§9): they say where
+-- inside that total the goods are, and `not_shipped` is the remainder. The
+-- sum is taken per order line, so a surplus on one never hides what is
+-- missing on another; and goods already on their way count as coming even
+-- when their order was closed or they are more than it asked for.
 create view api.stock with (security_invoker = on) as
 with
 ledger as (
@@ -178,45 +192,47 @@ reserved as (
   from app_data.inventory_reservations r left join dispatched d on d.reservation_id = r.id
   where r.status = 'ACTIVE' group by r.product_id
 ),
-ordered as (
-  select pl.product_id, sum(greatest(0, pl.ordered_quantity * coalesce(pl.units_per_ordered_unit, 1) - coalesce(x.quantity, 0))) as quantity
-  from app_data.purchase_order_lines pl
-  join app_data.purchase_orders o on o.id = pl.purchase_order_id and o.status = 'ORDERED'
-  left join lateral (
-    select sum(rc.quantity) as quantity from app_data.inbound_shipment_lines sl join received rc on rc.line_id = sl.id
-    where sl.purchase_order_line_id = pl.id
-  ) x on true
-  group by pl.product_id
+-- Shipments somebody has counted goods in from.
+counted as (
+  select sl.inbound_shipment_id as shipment_id from received rc join app_data.inbound_shipment_lines sl on sl.id = rc.line_id
+  group by sl.inbound_shipment_id having sum(rc.quantity) > 0
 ),
-moving as (
-  select sl.product_id, h.status, sum(greatest(0, sl.shipped_quantity * coalesce(sl.units_per_shipped_unit, 1) - coalesce(rc.quantity, 0))) as quantity
-  from app_data.inbound_shipment_lines sl
-  join app_data.inbound_shipments h on h.id = sl.inbound_shipment_id and h.status in ('IN_TRANSIT','IN_CUSTOMS','ARRIVED')
+order_line as (
+  select pl.product_id,
+    case o.status when 'ORDERED' then greatest(0, pl.ordered_quantity * coalesce(pl.units_per_ordered_unit, 1) - coalesce(sum(rc.quantity), 0)) else 0 end as outstanding,
+    coalesce(sum(left_over.quantity) filter (where h.status = 'IN_TRANSIT'), 0) as in_transit,
+    coalesce(sum(left_over.quantity) filter (where h.status = 'IN_CUSTOMS'), 0) as in_customs,
+    coalesce(sum(left_over.quantity) filter (where h.status = 'ARRIVED'), 0) as arrived
+  from app_data.purchase_order_lines pl
+  join app_data.purchase_orders o on o.id = pl.purchase_order_id and o.status in ('ORDERED','CLOSED')
+  left join app_data.inbound_shipment_lines sl on sl.purchase_order_line_id = pl.id
+  -- Closing an order writes off what a counted shipment came short of.
+  left join app_data.inbound_shipments h on h.id = sl.inbound_shipment_id
+    and (o.status = 'ORDERED' or not exists (select 1 from counted c where c.shipment_id = sl.inbound_shipment_id))
   left join received rc on rc.line_id = sl.id
-  group by sl.product_id, h.status
+  left join lateral (select greatest(0, sl.shipped_quantity * coalesce(sl.units_per_shipped_unit, 1) - coalesce(rc.quantity, 0)) as quantity) left_over on true
+  group by pl.id, pl.product_id, o.status
 ),
 incoming as (
-  select product_id,
-    coalesce(sum(quantity) filter (where status = 'IN_TRANSIT'), 0) as in_transit,
-    coalesce(sum(quantity) filter (where status = 'IN_CUSTOMS'), 0) as in_customs,
-    coalesce(sum(quantity) filter (where status = 'ARRIVED'), 0) as arrived
-  from moving group by product_id
+  select product_id, sum(greatest(outstanding, in_transit + in_customs + arrived)) as on_order,
+    sum(greatest(0, outstanding - in_transit - in_customs - arrived)) as not_shipped,
+    sum(in_transit) as in_transit, sum(in_customs) as in_customs, sum(arrived) as arrived
+  from order_line group by product_id
 )
 select
   p.id, p.organization_id, p.sku, p.name, p.stock_unit, p.active, app_private.instant_text(p.updated_at) as updated_at,
   trim_scale(coalesce(l.physical, 0))::text as physical,
   trim_scale(coalesce(r.quantity, 0))::text as reserved,
   trim_scale(coalesce(l.physical, 0) - coalesce(r.quantity, 0))::text as available,
-  trim_scale(coalesce(o.quantity, 0))::text as on_order,
+  trim_scale(coalesce(i.on_order, 0))::text as on_order,
   trim_scale(coalesce(i.in_transit, 0))::text as in_transit,
   trim_scale(coalesce(i.in_customs, 0))::text as in_customs,
   trim_scale(coalesce(i.arrived, 0))::text as arrived,
-  trim_scale(greatest(0, coalesce(o.quantity, 0) - coalesce(i.in_transit, 0) - coalesce(i.in_customs, 0) - coalesce(i.arrived, 0)))::text as not_shipped,
+  trim_scale(coalesce(i.not_shipped, 0))::text as not_shipped,
   coalesce(l.movements, 0) as movement_count, l.last_on::text as last_movement_on
 from app_data.products p
 left join ledger l on l.product_id = p.id
 left join reserved r on r.product_id = p.id
-left join ordered o on o.product_id = p.id
 left join incoming i on i.product_id = p.id;
 
 do $$

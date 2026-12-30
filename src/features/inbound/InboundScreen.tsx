@@ -5,6 +5,7 @@ import { useAppRuntime } from '../../app/runtime'
 import { navigateTo } from '../../app/useRoute'
 import { INBOUND_STATUSES, type InboundShipmentSummary } from '../../cloud'
 import type { SupportedLocale } from '../../i18n'
+import { formatInstant } from '../../i18n/format'
 import { SelectField } from '../../ui/Field'
 import { DocumentList, StatusTag } from '../shared/DocumentList'
 import { FailureBanner } from '../shared/DocumentParts'
@@ -24,7 +25,7 @@ export function InboundScreen({ locale }: { readonly locale: SupportedLocale }) 
   return (
     <DocumentList<InboundShipmentSummary>
       title={t('operations.inbound.title')} subtitle={t('operations.inbound.subtitle')} emptyTitle={t('operations.inbound.empty')} emptyBody={t('operations.inbound.emptyBody')} list={list} locale={locale}
-      notice={creating ? <NewShipmentCard onCancel={() => setCreating(false)} /> : undefined}
+      notice={creating ? <NewShipmentCard locale={locale} onCancel={() => setCreating(false)} /> : undefined}
       action={<button type="button" className="button button--primary" disabled={organizationLocked || creating} onClick={() => setCreating(true)}>{t('operations.inbound.new')}</button>}
       searchFields={(shipment) => [shipment.code, shipment.supplierName, shipment.purchaseOrderCode, shipment.reference, shipment.trackingRef, shipment.carrier]}
       statuses={INBOUND_STATUSES} openStatuses={OPEN} statusOf={(shipment) => shipment.status} statusLabel={(status) => t(`operations.inbound.statuses.${status}`)}
@@ -41,16 +42,22 @@ export function InboundScreen({ locale }: { readonly locale: SupportedLocale }) 
 }
 
 /** A shipment starts from a placed order and whatever of it has not been shipped. */
-function NewShipmentCard({ onCancel }: { readonly onCancel: () => void }) {
+function NewShipmentCard({ locale, onCancel }: { readonly locale: SupportedLocale; readonly onCancel: () => void }) {
   const { t } = useTranslation()
   const { gateway, organization } = useAppRuntime()
   const [orderId, setOrderId] = useState('')
   const action = useAction()
-  const load = useCallback(async () => (await gateway.operations.listPurchaseOrders(organization.id)).filter((order) => order.status === 'ORDERED' && order.shipmentProgress !== 'FULL'), [gateway, organization.id])
+  const load = useCallback(async () => {
+    const all = await gateway.operations.listPurchaseOrders(organization.id)
+    return {
+      shippable: all.filter((order) => order.status === 'ORDERED' && order.shipmentProgress !== 'FULL'),
+      drafts: all.filter((order) => order.status === 'DRAFT'),
+    }
+  }, [gateway, organization.id])
   const orders = useLoaded(load)
-  const create = () => action.run(async () => {
+  const create = () => action.run(async (confirmed) => {
     const order = await gateway.operations.readPurchaseOrder(organization.id, orderId)
-    const shipment = await gateway.operations.createInboundShipment(organization.id, crypto.randomUUID(), order.supplierId, {}, linesLeftToShip(order))
+    const shipment = await gateway.operations.createInboundShipment(organization.id, crypto.randomUUID(), order.supplierId, {}, linesLeftToShip(order), confirmed)
     navigateTo(hrefFor('inbound', shipment.id))
   })
   return (
@@ -58,15 +65,31 @@ function NewShipmentCard({ onCancel }: { readonly onCancel: () => void }) {
       <div className="card__header"><h2 className="card__title">{t('operations.inbound.new')}</h2></div>
       <div className="card__body">
         <FailureBanner failure={orders.failure ?? action.failure} onRetry={orders.failure === undefined ? undefined : orders.reload} />
-        {orders.data !== undefined && orders.data.length === 0 ? <p>{t('operations.inbound.noOrders')}</p> : (
+        {orders.data !== undefined && orders.data.shippable.length === 0 ? (
+          <>
+            <p>{t('operations.inbound.noOrders')}</p>
+            {orders.data.drafts.length === 0 ? <p><a href={hrefFor('purchases')}>{t('operations.inbound.toOrders')}</a></p> : (
+              <>
+                <p>{t('operations.inbound.draftOrders')}</p>
+                <ul>
+                  {orders.data.drafts.map((order) => (
+                    <li key={order.id}><a href={hrefFor('purchases', order.id)}>{order.supplierName} · {formatInstant(order.createdAt, locale)}</a></li>
+                  ))}
+                </ul>
+              </>
+            )}
+            <p><a href={hrefFor('outbound')}>{t('operations.inbound.toOutbound')}</a></p>
+          </>
+        ) : (
           <SelectField label={t('operations.inbound.order')} hint={t('operations.inbound.chooseOrderHint')} value={orderId} onChange={setOrderId}
-            options={[{ value: '', label: t('operations.inbound.chooseOrder') }, ...(orders.data ?? []).map((order) => ({ value: order.id, label: `${order.code} · ${order.supplierName}` }))]} />
+            options={[{ value: '', label: t('operations.inbound.chooseOrder') }, ...(orders.data?.shippable ?? []).map((order) => ({ value: order.id, label: `${order.code} · ${order.supplierName}` }))]} />
         )}
       </div>
       <div className="form-actions">
         <button type="button" className="button" disabled={action.busy} onClick={onCancel}>{t('common.cancel')}</button>
         <button type="button" className="button button--primary" disabled={action.busy || orderId === ''} onClick={create}>{t('operations.order.newShipment')}</button>
       </div>
+      {action.dialog}
     </section>
   )
 }

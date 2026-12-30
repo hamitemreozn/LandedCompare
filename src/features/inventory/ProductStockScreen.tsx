@@ -51,7 +51,7 @@ export function ProductStockScreen({ productId, locale }: { readonly productId: 
     setExhausted(page.length < PAGE)
   })
   const reverse = (movement: StockMovement) => action.run(async (confirmed) => {
-    await gateway.operations.reverseMovement(organization.id, { id: crypto.randomUUID(), movementId: movement.id, confirmNegative: confirmed })
+    await gateway.operations.reverseMovement(organization.id, { id: crypto.randomUUID(), movementId: movement.id, confirmed })
     refresh()
   })
 
@@ -99,7 +99,8 @@ export function ProductStockScreen({ productId, locale }: { readonly productId: 
                     {movement.reason === undefined ? null : <span className="table__secondary">{t(`operations.stock.reasons.${movement.reason}`)}</span>}
                     {movement.reversalOfMovementId === undefined ? null : <span className="table__secondary">{t('operations.stock.reversal')}</span>}
                     {movement.reversedByMovementId === undefined ? null : <span className="table__secondary">{t('operations.stock.reversed')}</span>}
-                    {movement.negativeConfirmed ? <span className="table__secondary">{t('operations.stock.confirmedNegative')}</span> : null}</td>
+                    {movement.negativeConfirmed ? <span className="table__secondary">{t('operations.stock.confirmedNegative')}</span> : null}
+                    {movement.reservedConfirmed ? <span className="table__secondary">{t('operations.stock.confirmedReserved')}</span> : null}</td>
                   <td><MovementSource movement={movement} /></td>
                   <td className="num">{movement.direction === 'IN' ? formatExact(movement.quantity, locale) : ''}</td>
                   <td className="num">{movement.direction === 'OUT' ? formatExact(movement.quantity, locale) : ''}</td>

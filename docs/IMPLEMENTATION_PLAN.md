@@ -961,14 +961,41 @@ differs from the plan above, this section is right.
 | 13 | projects, requirements, suppliers and quotes as one versioned aggregate, saved by one RPC | — |
 | 14 | quote matrix, additional costs, discounts, surcharges, manual exchange rates | — |
 | 15 | ranking, settled total, cost breakdown, completeness, warnings, "make this an order" | — |
-| 16 | append-only ledger, product-row lock, opening balances, adjustments, reversals, derived stock | **Audit B not run** |
+| 16 | append-only ledger, product-row lock, opening balances, adjustments, reversals, derived stock | — |
 | 17 | orders, codes allocated on placing, analysis snapshot, progress, on-order quantity | — |
 | 18 | shipments, partial receipts with discrepancy reasons, receipt reversal | — |
-| 19 | reservations, dispatch, dispatch reversal, customer returns | **Audit C not run** |
+| 19 | reservations, dispatch, dispatch reversal, customer returns | — |
 | 20 | stock count, stock and movement CSV, dashboard | clipboard paste and CSV/XLSX quotation import: the droppable part of the phase |
 | 21 | whole-company backup, OWNER-only restore, archives, stuck-gate release, automated product drill | the **infrastructure drill** needs a fresh hosted project; whether Auth users survive it is still unknown. No reminder to export |
 | 22 | end-to-end scenario test, upgrade rehearsal from the live schema with data in it, timing at volume, accessibility scan, [operating notes](PILOT_OPERATIONS.md) | **Tauri packages** (no Rust toolchain on the development machine, and the Windows package needs Windows); run from two physical machines; copy review with the users; the "server is paused" panel |
 
-**The two audits were postponed by the owner, not waived.** They were meant to
-sit between phases; they now have to run before the company relies on the stock
-figures.
+### Audits B and C (30 December 2026)
+
+Run together after Phase 22, on the owner's decision. The ledger's core held:
+no lost update, deadlock, double posting or broken sum in 3,353 random
+operations by nine concurrent hands. The faults were in the rules around it.
+All are fixed in the same, still undeployed migrations, and each has its case
+in `supabase/tests/130_audit_b_c.test.sql` or the test named.
+
+| Fault | Now |
+| --- | --- |
+| One "yes" to a dispatch accepted every other risk in it, unasked | each risk is its own question, naming the products |
+| A price per box without the box's contents was compared as a price per piece | refused in the form (`projectDraft.test.ts`) and by the server |
+| A box without contents was ordered, shipped or received as one piece | refused |
+| Two people could ship the same order goods | the second is asked |
+| Two shipments could be dispatched against one reservation | the second is asked |
+| Goods promised to a customer could go back to the supplier unasked | asked, and recorded |
+| After a shipment closed short, the rest of the order could not be shipped | it can |
+| Closing an order hid goods still at sea; a surplus on one order hid another's shortage | counted per order line |
+| Reopening a shipment overwrote its arrival date | it stands |
+| A stock unit could change while an order line was being written | it waits, then is refused (`auditStock.security.test.ts`) |
+| Retrying after a lost answer looked like an error, inviting a second posting | answered like the first |
+| The dashboard counted fully received orders and shipments as open | it does not |
+
+Known and accepted: arrival and customs dates may lie in the future; a reversal
+made around midnight carries the UTC date; the audits ran on one machine, not
+from two physical ones.
+
+**Not independent.** The checkpoints above ask for an independent audit. This
+one was done by the same author as the code, so a misunderstanding shared by
+both would not show. A second pair of eyes is still worth having.

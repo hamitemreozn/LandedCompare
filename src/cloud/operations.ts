@@ -6,15 +6,18 @@
  * Nothing here computes stock: the server is the only place that does.
  */
 import { documentFromRow, type DocumentClient } from './documents'
+import type { ConfirmableRefusal } from './errors'
 import type { CloudRecord } from './gateway'
 
 /** A document as listed: the catalogue record's stamps, without an active flag. */
 export type DocumentStamps = Omit<CloudRecord, 'active'>
 export type Progress = 'NONE' | 'PARTIAL' | 'FULL'
+/** The risks the user was shown and accepted. Accepting one never accepts another. */
+export type Confirmed = readonly ConfirmableRefusal[]
 
 /* ── Stock ─────────────────────────────────────────────────────────────── */
 
-/** One product's position. The incoming figures overlap `onOrder` and are never summed with it. */
+/** One product's position. The incoming figures and `notShipped` break `onOrder` down; they are never added to it. */
 export interface StockPosition {
   readonly id: string
   readonly sku: string
@@ -62,6 +65,7 @@ export interface StockMovement {
   readonly reversalOfMovementId?: string
   readonly reversedByMovementId?: string
   readonly negativeConfirmed: boolean
+  readonly reservedConfirmed: boolean
   readonly note?: string
   readonly balanceAfter: string
   /** The shipment behind it: inbound for a receipt, outbound for a dispatch or a linked return. */
@@ -80,7 +84,7 @@ export interface ManualMovementInput {
   /** For a customer return: the dispatched line it comes back from. */
   readonly outboundShipmentLineId?: string
   readonly note?: string
-  readonly confirmNegative?: boolean
+  readonly confirmed?: Confirmed
 }
 
 /* ── Purchase orders ───────────────────────────────────────────────────── */
@@ -119,6 +123,8 @@ export interface PurchaseOrderLine extends PurchaseOrderLineInput {
   readonly orderedStockQuantity: string
   readonly shippedStockQuantity: string
   readonly receivedStockQuantity: string
+  /** What still needs a shipment. A finished shipment counts for what it brought, not for what it was meant to bring. */
+  readonly leftToShipStockQuantity: string
 }
 
 export interface PurchaseOrderFields {
@@ -301,7 +307,7 @@ export interface OperationsGateway {
   listMovements(organizationId: string): Promise<readonly StockMovement[]>
   postMovement(organizationId: string, input: ManualMovementInput): Promise<StockPosition>
   recordStockCount(organizationId: string, input: { id: string; productId: string; counted: string; expectedPhysical: string; occurredOn: string; note?: string }): Promise<StockPosition>
-  reverseMovement(organizationId: string, input: { id: string; movementId: string; note?: string; confirmNegative?: boolean }): Promise<StockPosition>
+  reverseMovement(organizationId: string, input: { id: string; movementId: string; note?: string; confirmed?: Confirmed }): Promise<StockPosition>
 
   listPurchaseOrders(organizationId: string): Promise<readonly PurchaseOrderSummary[]>
   readPurchaseOrder(organizationId: string, id: string): Promise<PurchaseOrderDocument>
@@ -312,11 +318,11 @@ export interface OperationsGateway {
 
   listInboundShipments(organizationId: string): Promise<readonly InboundShipmentSummary[]>
   readInboundShipment(organizationId: string, id: string): Promise<InboundShipmentDocument>
-  createInboundShipment(organizationId: string, id: string, supplierId: string, tracking: InboundTracking, lines: readonly InboundLineInput[]): Promise<InboundShipmentDocument>
-  updateInboundShipment(organizationId: string, id: string, expectedVersion: number, tracking: InboundTracking, lines?: readonly InboundLineInput[]): Promise<InboundShipmentDocument>
+  createInboundShipment(organizationId: string, id: string, supplierId: string, tracking: InboundTracking, lines: readonly InboundLineInput[], confirmed?: Confirmed): Promise<InboundShipmentDocument>
+  updateInboundShipment(organizationId: string, id: string, expectedVersion: number, tracking: InboundTracking, lines?: readonly InboundLineInput[], confirmed?: Confirmed): Promise<InboundShipmentDocument>
   setInboundShipmentStatus(organizationId: string, id: string, expectedVersion: number, status: InboundStatus, date?: string): Promise<InboundShipmentDocument>
   postReceipt(organizationId: string, input: { id: string; shipmentId: string; expectedVersion: number; receiptDate: string; note?: string; lines: readonly ReceiptLineInput[] }): Promise<InboundShipmentDocument>
-  reverseReceipt(organizationId: string, input: { id: string; receiptId: string; expectedVersion: number; note?: string; confirmNegative?: boolean }): Promise<InboundShipmentDocument>
+  reverseReceipt(organizationId: string, input: { id: string; receiptId: string; expectedVersion: number; note?: string; confirmed?: Confirmed }): Promise<InboundShipmentDocument>
 
   listReservations(organizationId: string): Promise<readonly Reservation[]>
   createReservation(organizationId: string, input: ReservationFields & { id: string; productId: string; customerId: string }): Promise<Reservation>
@@ -327,7 +333,7 @@ export interface OperationsGateway {
   readOutboundShipment(organizationId: string, id: string): Promise<OutboundShipmentDocument>
   createOutboundShipment(organizationId: string, id: string, fields: OutboundFields, lines: readonly OutboundLineInput[]): Promise<OutboundShipmentDocument>
   updateOutboundShipment(organizationId: string, id: string, expectedVersion: number, fields: OutboundFields, lines?: readonly OutboundLineInput[]): Promise<OutboundShipmentDocument>
-  dispatchOutboundShipment(organizationId: string, id: string, expectedVersion: number, dispatchedOn: string, confirmShortfall?: boolean): Promise<OutboundShipmentDocument>
+  dispatchOutboundShipment(organizationId: string, id: string, expectedVersion: number, dispatchedOn: string, confirmed?: Confirmed): Promise<OutboundShipmentDocument>
   setOutboundShipmentStatus(organizationId: string, id: string, expectedVersion: number, status: OutboundStatus, date?: string): Promise<OutboundShipmentDocument>
   reverseDispatch(organizationId: string, id: string, expectedVersion: number, note?: string): Promise<OutboundShipmentDocument>
 }
@@ -372,13 +378,13 @@ export function createOperationsGateway(client: DocumentClient): OperationsGatew
     listMovements: async (organizationId) => (await client.whole('export_stock_movements', organizationId)).map((row) => documentFromRow<StockMovement>(row)),
     postMovement: (organizationId, input) => write('post_stock_movement', organizationId, {
       p_id: input.id, p_product_id: input.productId, p_type: input.type, p_quantity: input.quantity, p_occurred_on: input.occurredOn, p_reason: text(input.reason),
-      p_outbound_shipment_line_id: input.outboundShipmentLineId ?? null, p_note: text(input.note), p_confirm_negative: input.confirmNegative === true,
+      p_outbound_shipment_line_id: input.outboundShipmentLineId ?? null, p_note: text(input.note), p_confirmed: input.confirmed ?? [],
     }),
     recordStockCount: (organizationId, input) => write('record_stock_count', organizationId, {
       p_id: input.id, p_product_id: input.productId, p_counted: input.counted, p_expected_physical: input.expectedPhysical, p_occurred_on: input.occurredOn, p_note: text(input.note),
     }),
     reverseMovement: (organizationId, input) => write('reverse_stock_movement', organizationId, {
-      p_id: input.id, p_movement_id: input.movementId, p_note: text(input.note), p_confirm_negative: input.confirmNegative === true,
+      p_id: input.id, p_movement_id: input.movementId, p_note: text(input.note), p_confirmed: input.confirmed ?? [],
     }),
 
     listPurchaseOrders: (organizationId) => listed('purchase_orders', ORDER_SUMMARY, organizationId),
@@ -395,12 +401,12 @@ export function createOperationsGateway(client: DocumentClient): OperationsGatew
 
     listInboundShipments: (organizationId) => listed('inbound_shipments', INBOUND_SUMMARY, organizationId),
     readInboundShipment: (organizationId, id) => read('inbound_shipments', organizationId, id),
-    createInboundShipment: (organizationId, id, supplierId, tracking, lines) => write('create_inbound_shipment', organizationId, {
-      p_id: id, p_supplier_id: supplierId, ...trackingParameters(tracking), p_lines: lines,
+    createInboundShipment: (organizationId, id, supplierId, tracking, lines, confirmed) => write('create_inbound_shipment', organizationId, {
+      p_id: id, p_supplier_id: supplierId, ...trackingParameters(tracking), p_lines: lines, p_confirmed: confirmed ?? [],
     }),
-    updateInboundShipment: (organizationId, id, expectedVersion, tracking, lines) => write('update_inbound_shipment', organizationId, {
+    updateInboundShipment: (organizationId, id, expectedVersion, tracking, lines, confirmed) => write('update_inbound_shipment', organizationId, {
       p_id: id, p_expected_version: expectedVersion, ...trackingParameters(tracking),
-      p_customs_cleared_on: text(tracking.customsClearedOn), p_actual_arrival_date: text(tracking.actualArrivalDate), p_lines: lines ?? null,
+      p_customs_cleared_on: text(tracking.customsClearedOn), p_actual_arrival_date: text(tracking.actualArrivalDate), p_lines: lines ?? null, p_confirmed: confirmed ?? [],
     }),
     setInboundShipmentStatus: (organizationId, id, expectedVersion, status, date) => write('set_inbound_shipment_status', organizationId, {
       p_id: id, p_expected_version: expectedVersion, p_status: status, p_date: text(date),
@@ -409,7 +415,7 @@ export function createOperationsGateway(client: DocumentClient): OperationsGatew
       p_id: input.id, p_inbound_shipment_id: input.shipmentId, p_expected_version: input.expectedVersion, p_receipt_date: input.receiptDate, p_note: text(input.note), p_lines: input.lines,
     }),
     reverseReceipt: (organizationId, input) => write('reverse_warehouse_receipt', organizationId, {
-      p_id: input.id, p_receipt_id: input.receiptId, p_expected_version: input.expectedVersion, p_note: text(input.note), p_confirm_negative: input.confirmNegative === true,
+      p_id: input.id, p_receipt_id: input.receiptId, p_expected_version: input.expectedVersion, p_note: text(input.note), p_confirmed: input.confirmed ?? [],
     }),
 
     listReservations: (organizationId) => listed('inventory_reservations', '*', organizationId),
@@ -431,8 +437,8 @@ export function createOperationsGateway(client: DocumentClient): OperationsGatew
     updateOutboundShipment: (organizationId, id, expectedVersion, fields, lines) => write('update_outbound_shipment', organizationId, {
       p_id: id, p_expected_version: expectedVersion, ...outboundParameters(fields), p_lines: lines ?? null,
     }),
-    dispatchOutboundShipment: (organizationId, id, expectedVersion, dispatchedOn, confirmShortfall) => write('dispatch_outbound_shipment', organizationId, {
-      p_id: id, p_expected_version: expectedVersion, p_dispatched_on: dispatchedOn, p_confirm_shortfall: confirmShortfall === true,
+    dispatchOutboundShipment: (organizationId, id, expectedVersion, dispatchedOn, confirmed) => write('dispatch_outbound_shipment', organizationId, {
+      p_id: id, p_expected_version: expectedVersion, p_dispatched_on: dispatchedOn, p_confirmed: confirmed ?? [],
     }),
     setOutboundShipmentStatus: (organizationId, id, expectedVersion, status, date) => write('set_outbound_shipment_status', organizationId, {
       p_id: id, p_expected_version: expectedVersion, p_status: status, p_date: text(date),

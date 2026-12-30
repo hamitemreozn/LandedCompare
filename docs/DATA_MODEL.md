@@ -42,8 +42,17 @@ the implementation differs from the text below, this list is right:
 - **Posting a receipt marks the shipment `ARRIVED`.**
 - **A dispatch is undone by a reversal document**, which returns the stock and
   the reservation together.
-- **Going below zero, or into reserved stock, needs a confirmation** the server
-  asks for and records (`NEGATIVE_STOCK`, `RESERVED_STOCK`).
+- **Four risks need a confirmation the server asks for**, each on its own and
+  naming the products: `NEGATIVE_STOCK`, `RESERVED_STOCK`,
+  `RESERVATION_EXCEEDED` (a dispatch draws more than its reservation has left)
+  and `OVER_SHIPMENT` (an order's goods are already on another shipment).
+  Accepting one never accepts another. The first two are recorded on the
+  movement (`negative_confirmed`, `reserved_confirmed`).
+- **A quantity in another unit states its contents.** "10 BOX" of a product
+  counted in pieces is refused without the pieces per box, on quotes, orders,
+  shipments and receipts alike; a base unit holds exactly one of itself.
+- **A repeated movement or reservation with the same id and content succeeds
+  without a second row**, so a lost answer can be retried.
 
 ---
 
@@ -751,9 +760,12 @@ reservedStock   = Σ over ACTIVE reservations of remainingReserved
 availableStock  = physicalStock − reservedStock
                   what may still be promised to someone new
 
-onOrder         = Σ over ORDERED purchase orders, per line,
-                    max(0, orderedStockQty − receivedStockQty)
+onOrder         = Σ over purchase order lines of
+                    max(outstanding, moving)
                   bought, not yet in the warehouse
+    outstanding = max(0, orderedStockQty − receivedStockQty) while ORDERED,
+                  0 once CLOSED
+    moving      = the line's inTransit + inCustoms + arrivedNotReceived
 
 inTransit       = Σ over lines of IN_TRANSIT shipments,
                     max(0, shippedStockQty − receivedStockQty)
@@ -775,7 +787,13 @@ non-overlapping remainder is:
 
 ```text
 orderedNotYetShipped = onOrder − inTransit − inCustoms − arrivedNotReceived
+                     = Σ over lines of max(0, outstanding − moving)
 ```
+
+The sum is taken **per order line**: a surplus shipped on one order must not
+hide what another is still waiting for. Goods at sea stay on order when their
+order is closed, unless their shipment was already counted in, in which case
+closing the order writes the shortfall off.
 
 Any UI showing these must present them as a decomposition, never as a column
 that sums.

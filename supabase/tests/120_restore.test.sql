@@ -64,20 +64,20 @@ select lives_ok($$
     '{"projectId":"74000000-0000-4000-8000-000000000001","projectName":"Project","baseCurrency":"USD","settledLandedTotal":"48.50","comparedSupplierCount":2}');
   select api.set_purchase_order_status('75000000-0000-4000-8000-000000000001', '7f000000-0000-4000-8000-00000000000a', 1, 'ORDERED', '2026-12-01');
   select api.create_inbound_shipment('76000000-0000-4000-8000-000000000001', '7f000000-0000-4000-8000-00000000000a', '72000000-0000-4000-8000-000000000001', '', '', '', '', '', '', '',
-    '[{"id":"76100000-0000-4000-8000-000000000001","purchaseOrderLineId":"75100000-0000-4000-8000-000000000001","shippedQuantity":"10","shippedUnit":"BOX","unitsPerShippedUnit":"10"}]');
+    '[{"id":"76100000-0000-4000-8000-000000000001","purchaseOrderLineId":"75100000-0000-4000-8000-000000000001","shippedQuantity":"10","shippedUnit":"BOX","unitsPerShippedUnit":"10"}]', null);
 $$, 'the fixture: catalogue, project, order, shipment');
 select lives_ok($$
   select api.post_warehouse_receipt('77000000-0000-4000-8000-000000000001', '7f000000-0000-4000-8000-00000000000a', '76000000-0000-4000-8000-000000000001', 1, '2026-12-10', '',
     '[{"id":"77100000-0000-4000-8000-000000000001","inboundShipmentLineId":"76100000-0000-4000-8000-000000000001","receivedQuantity":"10","receivedUnit":"BOX","unitsPerReceivedUnit":"10"}]');
   select api.reverse_warehouse_receipt('77000000-0000-4000-8000-000000000002', '7f000000-0000-4000-8000-00000000000a', '77000000-0000-4000-8000-000000000001',
-    (select version from api.inbound_shipments where id = '76000000-0000-4000-8000-000000000001'), '', false);
+    (select version from api.inbound_shipments where id = '76000000-0000-4000-8000-000000000001'), '', null);
   select api.post_warehouse_receipt('77000000-0000-4000-8000-000000000003', '7f000000-0000-4000-8000-00000000000a', '76000000-0000-4000-8000-000000000001',
     (select version from api.inbound_shipments where id = '76000000-0000-4000-8000-000000000001'), '2026-12-11', '',
     '[{"id":"77100000-0000-4000-8000-000000000003","inboundShipmentLineId":"76100000-0000-4000-8000-000000000001","receivedQuantity":"9","receivedUnit":"BOX","unitsPerReceivedUnit":"10","discrepancyReason":"SHORTAGE"}]');
   select api.create_inventory_reservation('78000000-0000-4000-8000-000000000001', '7f000000-0000-4000-8000-00000000000a', '73000000-0000-4000-8000-000000000001', '71000000-0000-4000-8000-000000000001', '20', '', '', '');
   select api.create_outbound_shipment('79000000-0000-4000-8000-000000000001', '7f000000-0000-4000-8000-00000000000a', '71000000-0000-4000-8000-000000000001', '', '', '', '', '',
     '[{"id":"79100000-0000-4000-8000-000000000001","productId":"73000000-0000-4000-8000-000000000001","quantity":"15","reservationId":"78000000-0000-4000-8000-000000000001"}]');
-  select api.dispatch_outbound_shipment('79000000-0000-4000-8000-000000000001', '7f000000-0000-4000-8000-00000000000a', 1, '2026-12-12', false);
+  select api.dispatch_outbound_shipment('79000000-0000-4000-8000-000000000001', '7f000000-0000-4000-8000-00000000000a', 1, '2026-12-12', null);
 $$, 'the fixture: receipt, its reversal, a corrected receipt, reservation and dispatch');
 
 insert into kept values ('file', api.export_organization_data('7f000000-0000-4000-8000-00000000000a'));
@@ -105,7 +105,7 @@ select lives_ok($$ select api.create_supplier('72000000-0000-4000-8000-000000000
 select pg_temp.act_as(1);
 select lives_ok($$
   select api.create_product('73000000-0000-4000-8000-000000000009', '7f000000-0000-4000-8000-00000000000a', 'P-9', 'Added later', '', 'PIECE', '', '', '', '', '');
-  select api.post_stock_movement('7b000000-0000-4000-8000-000000000001', '7f000000-0000-4000-8000-00000000000a', '73000000-0000-4000-8000-000000000001', 'NEGATIVE_ADJUSTMENT', '70', '2026-12-20', 'LOSS', null, '', false);
+  select api.post_stock_movement('7b000000-0000-4000-8000-000000000001', '7f000000-0000-4000-8000-00000000000a', '73000000-0000-4000-8000-000000000001', 'NEGATIVE_ADJUSTMENT', '70', '2026-12-20', 'LOSS', null, '', null);
   select api.update_supplier('72000000-0000-4000-8000-000000000001', '7f000000-0000-4000-8000-00000000000a', 1, 'Renamed', '', '');
   select api.update_supplier('72000000-0000-4000-8000-000000000001', '7f000000-0000-4000-8000-00000000000a', 2, 'Renamed twice', '', '');
 $$, 'the company changes after its backup');
@@ -117,7 +117,7 @@ select throws_ok($$ select api.restore_organization_data('7f000000-0000-4000-800
 select lives_ok($$ select api.acquire_write_gate('7f000000-0000-4000-8000-00000000000a') $$, 'the OWNER closes writing');
 select lives_ok($$ select api.acquire_write_gate('7f000000-0000-4000-8000-00000000000a') $$, 'and may pick up their own interrupted attempt');
 select throws_ok($$ select api.create_supplier(gen_random_uuid(), '7f000000-0000-4000-8000-00000000000a', 'x', '', '') $$, '55006', null, 'the gate holder''s own ordinary write is refused');
-select throws_ok($$ select api.post_stock_movement(gen_random_uuid(), '7f000000-0000-4000-8000-00000000000a', '73000000-0000-4000-8000-000000000001', 'POSITIVE_ADJUSTMENT', '1', '2026-12-20', 'OTHER', null, '', false) $$, '55006', null, 'so is a stock movement');
+select throws_ok($$ select api.post_stock_movement(gen_random_uuid(), '7f000000-0000-4000-8000-00000000000a', '73000000-0000-4000-8000-000000000001', 'POSITIVE_ADJUSTMENT', '1', '2026-12-20', 'OTHER', null, '', null) $$, '55006', null, 'so is a stock movement');
 select pg_temp.act_as(5);
 select throws_ok($$ select api.acquire_write_gate('7f000000-0000-4000-8000-00000000000a') $$, '55006', null, 'a second OWNER cannot take a gate that is held');
 select throws_ok($$ select api.restore_organization_data('7f000000-0000-4000-8000-00000000000a', '7c000000-0000-4000-8000-000000000001', repeat('a', 64), (select value -> 'tables' from kept where name = 'file')) $$, '55006', null, '… nor restore under it');
