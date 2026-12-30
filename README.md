@@ -7,24 +7,38 @@ the water?"* — built around an audited, deterministic landed-cost engine and a
 append-only inventory movement ledger, shared by the handful of people in one
 company who need to see the same numbers.
 
-**Status — this section is the one authoritative place for it.** Phases 0–12,
-12.6 (design system) and 12.7 (application shell) are implemented, committed
-and live; the Audit A verdict is PASS. The application manages products,
-suppliers, customers, customer statuses and the company's users. **Quotation
-comparison is not usable yet:** the engine is complete and tested, its screens
-are Phases 13–15. Next is Phase 13.
+**Status — this section is the one authoritative place for it.**
+
+| | Phases | State |
+| --- | --- | --- |
+| Live | 0–12, 12.6, 12.7 | catalogue, parties, company administration. Audit A: PASS |
+| Built and tested locally, **not live** | 13–15 | projects, quotes, costs, exchange rates, comparison |
+| | 16–20 | stock ledger, purchasing, inbound, reservations, dispatch, count, CSV |
+| | 21 | whole-company backup and restore |
+| | 22, in part | end-to-end scenario, upgrade rehearsal, load timing, accessibility scan |
+| Not done | 21 | recovery drill against a fresh hosted project |
+| | 22 | Windows and macOS packages; two-machine run; copy review with users |
+| | Audits B and C | independent audits of the ledger and of the whole chain |
+
+What each phase left out is in the
+[Implementation Plan](docs/IMPLEMENTATION_PLAN.md), "Phases 13–22: what was
+built".
 
 **Deployment.** Vercel serves the frontend at
 `https://landedcompare.vercel.app`; one Supabase Free project holds the data,
-with all **13** migrations applied and `admin-provision-user` as its only Edge
-Function. Site URL, redirects and custom SMTP are configured, and real users
-have been onboarded by e-mail invitation. The security advisor's one accepted
-warning is `auth_leaked_password_protection`, unavailable on the Free plan.
+with **13** of the repository's 18 migrations applied and
+`admin-provision-user` as its only Edge Function. The five pending migrations
+must be applied before the new client is published
+([Deployment](docs/DEPLOYMENT.md), "Pending release"). Site URL, redirects and
+custom SMTP are configured, and real users have been onboarded by e-mail
+invitation. The security advisor's one accepted warning is
+`auth_leaked_password_protection`, unavailable on the Free plan.
 
-**Two limits to know before entering real data.** The company backup can be
-downloaded but **not restored yet** (Phase 21), and the Free plan makes no
-automatic backups, so the weekly dump set in
-[Deployment](docs/DEPLOYMENT.md) is the only full recovery path.
+**Before entering real data.** The version that is live today can download a
+backup but **not restore one**, and the Free plan makes no automatic backups.
+The weekly dump set in [Deployment](docs/DEPLOYMENT.md) is the only full
+recovery path until the pending release is out, and remains the only one that
+includes user accounts afterwards.
 
 Current test totals are in [Testing](docs/TESTING.md), "Current totals". CI
 runs every suite on each pull request and on `main`.
@@ -79,7 +93,7 @@ snapshot maintenance, reads external-backup freshness, and only then renders —
 and refuses to render business data at all if any of that fails. Phase 6.5
 expanded the product scope to an operational pilot (purchasing, inbound
 logistics, inventory, reservations, outbound goods); those modules appear in the
-navigation as explicitly unavailable and are **not built yet.**
+navigation as explicitly unavailable; Phases 16–19 built them.
 
 ### Cloud architecture and the Phase 11 cutover
 
@@ -233,6 +247,8 @@ Each topic has exactly one canonical document.
 - [Implementation Plan](docs/IMPLEMENTATION_PLAN.md) — phase-by-phase build order
 - [Design System](docs/DESIGN_SYSTEM.md) — brand assets, tokens, primitives, the
   application shell
+- [Pilot Operations](docs/PILOT_OPERATIONS.md) — in Turkish: the weekly backup, and
+  what to do when something looks wrong
 - [Testing](docs/TESTING.md)
 - [Roadmap](docs/ROADMAP.md) — post-MVP candidates
 - [Deployment](docs/DEPLOYMENT.md)

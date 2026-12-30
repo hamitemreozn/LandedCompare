@@ -56,5 +56,5 @@ export async function goTo(harness: AppHarness, navLabel: string, heading: strin
  * toggle, "switch company", "sign out" — has to call this first.
  */
 export async function openAccountMenu(harness: AppHarness): Promise<void> {
-  await harness.user.click(screen.getByRole('button', { name: i18n.t('shell.accountMenu') }))
+  await harness.user.click(screen.getByRole('button', { name: new RegExp(`^${i18n.t('shell.accountMenu')}`) }))
 }

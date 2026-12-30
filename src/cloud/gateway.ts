@@ -922,6 +922,12 @@ export function createDataGateway(client: CloudClient, options: DataGatewayOptio
       if (rows.length === 0) await assertStillMember(organizationId)
       return rows
     },
+    async whole(name, organizationId) {
+      const rows = await run<DocumentRow[]>(() => client.rpc(name, { p_organization_id: organizationId }))
+      if (!Array.isArray(rows)) throw new CloudError('UNEXPECTED', 'the export was not a list')
+      if (rows.length === 0) await assertStillMember(organizationId)
+      return rows
+    },
     write: (name, organizationId, parameters) =>
       mutate(organizationId, async () => one(await run<DocumentRow[]>(() => client.rpc(name, parameters)))),
   }

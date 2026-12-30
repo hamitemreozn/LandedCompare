@@ -86,10 +86,11 @@ export function AccountMenu({
         aria-haspopup="true"
         aria-expanded={open}
         aria-controls="account-menu-panel"
-        aria-label={t('shell.accountMenu')}
         onClick={() => setOpen((previous) => !previous)}
       >
         <Icons.user size={18} aria-hidden="true" className="account-menu__icon" />
+        {/* Text rather than aria-label, so the spoken name includes the visible one. */}
+        <span className="visually-hidden">{t('shell.accountMenu')}</span>
         <span className="account-menu__identity">
           <span className="account-menu__name">{userDisplayName}</span>
           <span className="account-menu__org" data-testid="shell-organization">{organizationName}</span>

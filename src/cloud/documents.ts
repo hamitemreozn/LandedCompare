@@ -50,14 +50,17 @@ export interface NewestPage {
 
 /**
  * What a document gateway needs from the data gateway: complete reads, one
- * record, the newest rows of a long history, and one mutation. Kept to these four so the document modules hold
- * no transport code of their own.
+ * record, the newest rows of a long history, a whole history in one answer,
+ * and one mutation. Kept to these so the document modules hold no transport
+ * code of their own.
  */
 export interface DocumentClient {
   list(view: string, columns: string, organizationId: string): Promise<DocumentRow[]>
   read(view: string, organizationId: string, id: string): Promise<DocumentRow>
   /** One page of the rows matching one column, newest first. Not a complete read, and not presented as one. */
   newest(view: string, organizationId: string, page: NewestPage): Promise<DocumentRow[]>
+  /** Every row an export RPC answers with, as one JSON value, which `max_rows` cannot shorten. */
+  whole(name: string, organizationId: string): Promise<DocumentRow[]>
   /** Calls an RPC that returns exactly one row of a view. */
   write(name: string, organizationId: string, parameters: Record<string, unknown>): Promise<DocumentRow>
 }

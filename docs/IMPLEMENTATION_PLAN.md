@@ -948,18 +948,27 @@ reviewed the finished shell and accepted three findings — mobile drawer
 accessibility, dark-surface focus contrast, and this document's own drift —
 all remediated (F12.7-01–03, see [Design System](DESIGN_SYSTEM.md)). Business
 screens, auth flows and domain behaviour are unchanged throughout. A final
-human visual sign-off is not recorded here. Phase 13 onward remains not started.
+human visual sign-off is not recorded here.
 
-**On entering pilot data — revised after Phase 12.** Data entered now goes to
-PostgreSQL and is shared by every device. The honest limits:
+## Phases 13–22: what was built
 
-- **A backup can be exported, not restored.** An OWNER or ADMIN downloads the
-  company file from the company screen; nothing reads it back until Phase 21.
-- **Nobody is reminded to export**, and the Free plan makes no automatic
-  backups. The weekly operator dump set ([Deployment](DEPLOYMENT.md)) is the
-  only full recovery path, and its restore has not been rehearsed.
-- **Nothing operational exists.** No projects, quotes, comparisons, orders,
-  shipments or stock. Master data entered now is exactly that — master data.
+Built and tested against the local stack in December 2026. Nothing here is
+deployed; [README](../README.md) "Status" says what is live. Where the result
+differs from the plan above, this section is right.
 
-So: entering real master data is reasonable once somebody actually runs the
-weekly dump. Running the pilot's daily operations on it is not possible yet.
+| Phase | Built | Left out, and why |
+| --- | --- | --- |
+| 13 | projects, requirements, suppliers and quotes as one versioned aggregate, saved by one RPC | — |
+| 14 | quote matrix, additional costs, discounts, surcharges, manual exchange rates | — |
+| 15 | ranking, settled total, cost breakdown, completeness, warnings, "make this an order" | — |
+| 16 | append-only ledger, product-row lock, opening balances, adjustments, reversals, derived stock | **Audit B not run** |
+| 17 | orders, codes allocated on placing, analysis snapshot, progress, on-order quantity | — |
+| 18 | shipments, partial receipts with discrepancy reasons, receipt reversal | — |
+| 19 | reservations, dispatch, dispatch reversal, customer returns | **Audit C not run** |
+| 20 | stock count, stock and movement CSV, dashboard | clipboard paste and CSV/XLSX quotation import: the droppable part of the phase |
+| 21 | whole-company backup, OWNER-only restore, archives, stuck-gate release, automated product drill | the **infrastructure drill** needs a fresh hosted project; whether Auth users survive it is still unknown. No reminder to export |
+| 22 | end-to-end scenario test, upgrade rehearsal from the live schema with data in it, timing at volume, accessibility scan, [operating notes](PILOT_OPERATIONS.md) | **Tauri packages** (no Rust toolchain on the development machine, and the Windows package needs Windows); run from two physical machines; copy review with the users; the "server is paused" panel |
+
+**The two audits were postponed by the owner, not waived.** They were meant to
+sit between phases; they now have to run before the company relies on the stock
+figures.

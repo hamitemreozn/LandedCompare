@@ -422,4 +422,13 @@ select app_private.publish_rpc('restore_organization_data(uuid,uuid,text,jsonb)'
 select app_private.publish_rpc('list_restore_archives(uuid)');
 select app_private.publish_rpc('read_restore_archive(uuid,uuid)');
 
+-- The whole ledger as one value: a page at a time would recompute every running
+-- balance for every page. SECURITY INVOKER, so RLS decides the rows.
+create function api.export_stock_movements(p_organization_id uuid)
+returns jsonb language sql stable set search_path = '' set statement_timeout = '60s' as $$
+  select coalesce(jsonb_agg(to_jsonb(m) order by m.sequence), '[]'::jsonb) from api.inventory_movements m where m.organization_id = p_organization_id;
+$$;
+revoke execute on function api.export_stock_movements(uuid) from public, anon, service_role;
+grant execute on function api.export_stock_movements(uuid) to authenticated;
+
 notify pgrst, 'reload schema';

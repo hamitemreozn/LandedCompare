@@ -3560,3 +3560,25 @@ the verified account before any password is chosen or data entered, with a
 "not my account — sign out" action. This is NOT eliminated. Eliminating it
 needs a server-bound invitation protocol (PKCE-style), which admin
 invitations do not support; deferred as post-pilot hardening.
+
+## 32. Phase 21 implementation status — whole-company backup and restore
+
+§16 is the design; this is what was built (`20261230140000_restore.sql`,
+`src/backup/cloud/`). **Local only; not deployed.**
+
+| §16 says | Built |
+| --- | --- |
+| A read-only RPC returns the payload from one snapshot | `api.export_organization_data`: one statement, every business table, OWNER or ADMIN. The portable file is payload `schemaVersion` 2; a Phase 12 file (version 1) is still readable, its missing tables empty |
+| Three committed transactions | three RPCs called in order by the client: `acquire_write_gate`, `restore_organization_data`, `release_write_gate`. No Edge Function: each is a transaction of its own, and nothing needs a server credential |
+| `admin_events` written in TX3 | written inside TX2, so a restore and its record commit together |
+| Re-validate a sample | every row is compared with the file, not a sample |
+| Archive of the replaced contents | `restore_archives`, no Data API route, newest **three** kept, downloadable by an OWNER as an ordinary backup file |
+| — | the restore carries a **request id**: asking again after a lost answer returns the first result and does nothing twice |
+| — | restored rows get a **higher version** than the rows they replace, so a screen left open across a restore is refused as stale |
+
+The screen states which of three things happened — restored, unchanged, or *not
+known* — and keeps saving closed in the third case until it is asked again.
+
+**Not covered:** user accounts and memberships are listed in the file for
+reference and are never restored from it. Files from another organisation are
+accepted after a warning, and are written to the caller's own.

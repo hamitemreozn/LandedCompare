@@ -7,6 +7,32 @@ What is deployed right now is stated once, in the [README](../README.md)
 additional-user provisioning, a portable backup download and a cross-device
 smoke test.
 
+### Pending release — Phases 13–21
+
+Five migrations are in the repository and not on the hosted project:
+
+```text
+20261230100000_procurement_analysis.sql
+20261230110000_operations_tables.sql
+20261230120000_operations_views.sql
+20261230130000_operations_functions.sql
+20261230140000_restore.sql
+```
+
+They only add; applying them to a copy of the live schema with rows in it left
+every existing row unchanged. **Order matters:** the new client calls functions
+that these migrations create, so publish it after them. The current client keeps
+working on the new schema in between.
+
+1. Take the dump set (step 4 below) and check that `data.sql` is not empty.
+2. `npx supabase db push --linked --dry-run` must list exactly the five files.
+3. `npx supabase db push --linked`, then steps 8–10 below.
+4. Publish the client on Vercel.
+5. Sign in, download a company backup, and open Teklif Analizi and Stok.
+
+There is no downgrade script. Going back means publishing the previous client,
+which ignores the new tables.
+
 *The paragraphs below record each earlier deployment as it happened.*
 
 Phase 10 is deployed to the linked hosted Supabase project: all seven foundation
@@ -650,7 +676,8 @@ daily.
 
 ### 3. The client — Tauri desktop builds (planned, Phase 22)
 
-Not started. The design is:
+Not started: it needs a Rust toolchain, and the Windows package has to be built
+on Windows. The design is:
 
 ```text
 npm run build            (one Vite production build)
