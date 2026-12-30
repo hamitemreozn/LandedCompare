@@ -38,7 +38,7 @@ import {
   type InvitationDraft,
   type OrganizationAdministration,
 } from './organizationService'
-import { BackupCard, RestoreCard, WriteGateCard } from './RecoveryCards'
+import { BackupCard, RestoreCard, RestoreOwnerOnlyCard, WriteGateCard } from './RecoveryCards'
 
 type PendingAction =
   | { readonly kind: 'role'; readonly member: OrganizationMember; readonly role: MembershipRole }
@@ -173,7 +173,9 @@ export function OrganizationScreen({ locale }: { readonly locale: SupportedLocal
       {admin ? (
         <>
           <BackupCard />
-          {liveRole === 'OWNER' ? <RestoreCard locale={locale} /> : null}
+          {liveRole === 'OWNER' ? <RestoreCard locale={locale} /> : (
+            <RestoreOwnerOnlyCard owners={(administration?.members ?? []).filter((member) => member.role === 'OWNER' && member.status === 'ACTIVE').map((member) => memberName(member, t('organization.members.noProfile')))} />
+          )}
         </>
       ) : null}
 

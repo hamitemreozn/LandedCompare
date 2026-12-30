@@ -86,6 +86,20 @@ function invalidReason(cause: unknown): 'NOT_A_BACKUP' | 'TOO_NEW' | 'DAMAGED' |
   return ['BACKUP_NOT_RECOGNISED', 'BACKUP_FORMAT_UNSUPPORTED', 'BACKUP_MALFORMED_JSON'].includes(cause.code) ? 'NOT_A_BACKUP' : 'DAMAGED'
 }
 
+/** In place of the restore, for an administrator: that it exists, and who can do it. */
+export function RestoreOwnerOnlyCard({ owners }: { readonly owners: readonly string[] }) {
+  const { t } = useTranslation()
+  return (
+    <section className="card">
+      <div className="card__header"><h2 className="card__title">{t('recovery.restore.title')}</h2></div>
+      <div className="card__body">
+        <p>{t('recovery.restore.ownerOnly')}</p>
+        {owners.length === 0 ? null : <p className="text-muted">{t('recovery.restore.owners', { names: owners.join(', ') })}</p>}
+      </div>
+    </section>
+  )
+}
+
 export function RestoreCard({ locale }: { readonly locale: SupportedLocale }) {
   const { t } = useTranslation()
   const { gateway, organization } = useAppRuntime()

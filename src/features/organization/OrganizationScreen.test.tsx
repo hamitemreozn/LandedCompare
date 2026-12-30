@@ -270,10 +270,13 @@ describe('restoring from a backup', () => {
   })
 
   it('is not offered to an ADMIN, and lets an OWNER reopen a gate left closed', async () => {
-    const admin = companyGateway({ organizations: [{ id: TEST_ORGANIZATION_ID, name: 'Test Company', role: 'ADMIN' }] })
+    const admin = withColleague(companyGateway({ organizations: [{ id: TEST_ORGANIZATION_ID, name: 'Test Company', role: 'ADMIN' }] }), 'OWNER')
     await open(admin)
     await screen.findByRole('button', { name: 'Şirket yedeğini indir' })
     expect(screen.queryByLabelText('Yedek dosyası')).toBeNull()
+    // It says so: a missing section reads as a missing feature.
+    expect(screen.getByRole('heading', { name: 'Yedekten geri yükle' })).toBeInTheDocument()
+    expect(await screen.findByText('Şirket sahibi: Berk Demir')).toBeInTheDocument()
     await harness!.destroy()
 
     const gateway = companyGateway()
