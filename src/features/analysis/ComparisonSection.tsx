@@ -6,6 +6,9 @@
  */
 import { Fragment, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { hrefFor } from '../../app/routes'
+import { useAppRuntime } from '../../app/runtime'
+import { navigateTo } from '../../app/useRoute'
 import type { ComparisonInsight } from '../../comparison/ComparisonInsights'
 import type { SupplierComparisonEntry } from '../../comparison/SupplierComparison'
 import type { ProjectDocument } from '../../cloud'
@@ -14,15 +17,18 @@ import type { SupportedLocale } from '../../i18n'
 import { COMPARISON_INSIGHT_TRANSLATION_KEY, SUPPLIER_ISSUE_TRANSLATION_KEY, SUPPLIER_WARNING_TRANSLATION_KEY } from '../../i18n/engineText'
 import { Banner, EmptyState } from '../../ui/Feedback'
 import { formatAmount, formatExact, formatPercent } from '../shared/exactFormat'
+import { FailureBanner } from '../shared/DocumentParts'
 import { unitLabel } from '../shared/units'
+import { useAction } from '../shared/useDocuments'
 import { compareProject } from './comparison'
+import { orderFromComparison, orderObstacle } from './orderFromComparison'
 import type { DraftReading } from './projectDraft'
 import type { ProjectReferences } from './projectReferences'
 
 const NOT_COMPARABLE = ['NO_SUPPLIERS', 'EMPTY_REQUIREMENTS']
 const EXPLAINED_ERRORS = ['MissingExchangeRateError', 'InvalidDiscountError', 'DiscountAllocationValidationError', 'PrecisionEnvelopeExceededError']
 
-export function ComparisonSection({ reading, dirty, references, locale }: {
+export function ComparisonSection({ reading, dirty, project, references, locale }: {
   readonly reading: DraftReading
   readonly dirty: boolean
   readonly project: ProjectDocument
@@ -30,7 +36,9 @@ export function ComparisonSection({ reading, dirty, references, locale }: {
   readonly locale: SupportedLocale
 }) {
   const { t } = useTranslation()
+  const { gateway, organization, organizationLocked } = useAppRuntime()
   const [open, setOpen] = useState<string>()
+  const action = useAction()
   const errorCount = Object.keys(reading.errors).length
   const names = useMemo(() => new Map(references.suppliers.map((supplier) => [supplier.id, supplier.displayName])), [references.suppliers])
   const nameOf = (id: string) => names.get(id) ?? id
@@ -56,12 +64,21 @@ export function ComparisonSection({ reading, dirty, references, locale }: {
   const ordered = [...result.supplierResults].sort((left, right) => (left.rank ?? Number.MAX_SAFE_INTEGER) - (right.rank ?? Number.MAX_SAFE_INTEGER))
   const insights = result.insights.map((insight) => insightText(insight, t, nameOf, money)).filter((text) => text !== undefined)
 
+  const obstacle = orderObstacle(project, references.products, dirty)
+  const createOrder = (entry: SupplierComparisonEntry) => action.run(async () => {
+    const order = orderFromComparison(project, entry, ordered.filter((candidate) => candidate.status === 'COMPLETE').length, new Date().toISOString())
+    const stored = await gateway.operations.createPurchaseOrder(organization.id, crypto.randomUUID(), order.fields, order.lines, order.analysisRef)
+    navigateTo(hrefFor('purchases', stored.id))
+  })
+
   return (
     <section className="card">
       <div className="card__header"><h2 className="card__title">{t('analysis.result.title')}</h2></div>
       <div className="card__body">
         <p className="text-sm text-muted">{t('analysis.result.hint')}</p>
         {dirty ? <Banner tone="info" label={t('analysis.unsaved')}>{t('analysis.result.draftNotice')}</Banner> : null}
+        <FailureBanner failure={action.failure} />
+        {obstacle === undefined || obstacle === 'saveFirst' ? null : <p className="text-sm text-muted">{t(`analysis.result.${obstacle}`)}</p>}
         {insights.length === 0 ? null : (
           <div><h3 className="card__title">{t('analysis.result.insights')}</h3><ul className="plain-list">{insights.map((text) => <li key={text}>{text}</li>)}</ul></div>
         )}
@@ -72,7 +89,7 @@ export function ComparisonSection({ reading, dirty, references, locale }: {
           <th scope="col">{t('analysis.result.rank')}</th><th scope="col">{t('analysis.result.supplier')}</th>
           <th scope="col" className="num">{t('analysis.result.merchandise')}</th><th scope="col" className="num">{t('analysis.result.additional')}</th>
           <th scope="col" className="num">{t('analysis.result.landed')}</th><th scope="col" className="num">{t('analysis.result.difference')}</th>
-          <th scope="col">{t('analysis.result.status')}</th><th scope="col">{t('common.actions')}</th>
+          <th scope="col">{t('common.actions')}</th>
         </tr></thead>
         <tbody>{ordered.map((entry) => {
           const lowest = result.lowestSupplierIds.includes(entry.supplierId)
@@ -81,7 +98,9 @@ export function ComparisonSection({ reading, dirty, references, locale }: {
             <Fragment key={entry.supplierId}>
               <tr data-lowest={lowest}>
                 <td>{entry.rank ?? '—'}</td>
-                <td><span className="table__primary">{nameOf(entry.supplierId)}</span><IssueText entry={entry} productOf={productOf} /></td>
+                <td><span className="table__primary">{nameOf(entry.supplierId)}</span>
+                  {entry.status === 'COMPLETE' ? null : <span className="badge badge--inactive">{t(`analysis.result.statuses.${entry.status}`)}</span>}
+                  <IssueText entry={entry} productOf={productOf} /></td>
                 <td className="num">{money(entry.costResult?.settledMerchandiseTotal)}</td>
                 <td className="num">{money(additional(entry))}</td>
                 <td className="num"><strong>{money(entry.rankingAmount)}</strong></td>
@@ -89,14 +108,17 @@ export function ComparisonSection({ reading, dirty, references, locale }: {
                   <>{money(entry.differenceFromLowest)}{entry.percentageDifferenceFromLowest === undefined ? null
                     : <span className="table__secondary">{formatPercent(entry.percentageDifferenceFromLowest.toDecimalString(), locale)}</span>}</>
                 )}</td>
-                <td><span className={entry.status === 'COMPLETE' ? 'badge badge--active' : 'badge badge--inactive'}>{t(`analysis.result.statuses.${entry.status}`)}</span></td>
                 <td>{entry.status === 'COMPLETE' ? (
+                  <div className="table__actions table__actions--stacked">
                   <button type="button" className="button button--small" aria-expanded={expanded} aria-label={`${nameOf(entry.supplierId)}: ${t('analysis.result.details')}`}
                     onClick={() => setOpen(expanded ? undefined : entry.supplierId)}>{t(expanded ? 'analysis.result.hideDetails' : 'analysis.result.details')}</button>
+                  <button type="button" className="button button--small" disabled={obstacle !== undefined || action.busy || organizationLocked} title={obstacle === undefined ? undefined : t(`analysis.result.${obstacle}`)}
+                    aria-label={`${nameOf(entry.supplierId)}: ${t('analysis.result.createOrder')}`} onClick={() => createOrder(entry)}>{t('analysis.result.createOrder')}</button>
+                  </div>
                 ) : null}</td>
               </tr>
               {expanded ? (
-                <tr className="table__detail"><td colSpan={8}><SupplierBreakdown entry={entry} name={nameOf(entry.supplierId)} productOf={productOf} money={money} locale={locale} minorUnit={result.minorUnit} /></td></tr>
+                <tr className="table__detail"><td colSpan={7}><SupplierBreakdown entry={entry} name={nameOf(entry.supplierId)} productOf={productOf} money={money} locale={locale} minorUnit={result.minorUnit} /></td></tr>
               ) : null}
             </Fragment>
           )

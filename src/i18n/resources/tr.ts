@@ -1,4 +1,5 @@
 import { analysisTr } from './analysis'
+import { operationsTr } from './operations'
 import type { TranslationResource } from './types'
 
 const tr: TranslationResource = {
@@ -211,13 +212,12 @@ const tr: TranslationResource = {
     operations: 'Operasyon',
     quoteAnalysis: 'Teklif Analizi',
     purchases: 'Satın Alma',
-    shipments: 'Sevkiyat',
+    inbound: 'Gelen Sevkiyat',
+    reservations: 'Rezervasyonlar',
+    outbound: 'Müşteri Sevkiyatı',
     inventory: 'Stok',
-    settings: 'Ayarlar',
     administration: 'Yönetim',
     organization: 'Şirket',
-    comingSoon: 'yakında',
-    notAvailableYet: 'Bu bölüm henüz kullanıma açılmadı.',
   },
   invitationConfirmation: {
     title: 'Bu bağlantı bu cihazda kullanılsın mı?',
@@ -466,6 +466,7 @@ const tr: TranslationResource = {
     historicalNote: 'Mevcut müşteri geçmişi korunur.',
   },
   analysis: analysisTr,
+  operations: operationsTr,
   quote: {
     quote: 'Teklif',
     currency: 'Para Birimi',

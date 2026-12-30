@@ -81,6 +81,23 @@ describe('projects', () => {
     })
   })
 
+  it('turns the chosen offer into a draft order carrying the figures it was chosen on', async () => {
+    await openProject()
+    await addNeedleAndSuppliers()
+    await enter('Tedarikçi 1: İğne birim fiyatı', '0,5')
+    await tab('Karşılaştırma')
+    expect(screen.getByRole('button', { name: 'Tedarikçi 1: Siparişe çevir' })).toBeDisabled()
+    await save()
+    await screen.findByText('Tüm değişiklikler kaydedildi')
+    harness.gateway.documents.on('create_purchase_order', () => { throw new CloudError('SERVER_UNAVAILABLE', 'stop here') })
+    await harness.user.click(screen.getByRole('button', { name: 'Tedarikçi 1: Siparişe çevir' }))
+    await waitFor(() => expect(harness.gateway.documents.calls.find((call) => call.name === 'create_purchase_order')?.parameters).toMatchObject({
+      p_supplier_id: '51000000-0000-4000-8000-000000000001', p_currency: 'USD',
+      p_lines: [{ productId: '52000000-0000-4000-8000-000000000001', description: 'İğne', orderedQuantity: '100', orderedUnit: 'PIECE', unitPrice: '0.5', sourceRequirementId: expect.any(String), sourceQuoteItemId: expect.any(String) }],
+      p_analysis_ref: { projectId: PROJECT, projectName: 'Deneme', baseCurrency: 'USD', settledLandedTotal: '50', comparedSupplierCount: 1 },
+    }))
+  })
+
   it('says which supplier is incomplete and what is missing', async () => {
     await openProject()
     await addNeedleAndSuppliers()

@@ -33,6 +33,7 @@
  * "may this user read B" but "is B the company this screen is showing".
  */
 import { CloudError, isCloudError } from './errors'
+import type { OperationsGateway } from './operations'
 import type { ProjectGateway } from './projects'
 import type { AdministrationGateway, CatalogGateway, DataGateway, IdentityGateway } from './gateway'
 
@@ -118,6 +119,7 @@ export function guardRuntimeGateway(
     identity: guardAll<IdentityGateway>(gateway.identity, false),
     catalog: guardAll<CatalogGateway>(gateway.catalog, true),
     projects: guardAll<ProjectGateway>(gateway.projects, true),
+    operations: guardAll<OperationsGateway>(gateway.operations, true),
     admin: guardAll<AdministrationGateway>(gateway.admin, true),
   }
 }

@@ -6,6 +6,15 @@ import { useRoute } from './app/useRoute'
 import { AppRuntimeContext } from './app/runtime'
 import { ProjectEditor } from './features/analysis/ProjectEditor'
 import { ProjectsScreen } from './features/analysis/ProjectsScreen'
+import { InboundScreen } from './features/inbound/InboundScreen'
+import { InboundShipmentScreen } from './features/inbound/InboundShipmentScreen'
+import { ProductStockScreen } from './features/inventory/ProductStockScreen'
+import { StockScreen } from './features/inventory/StockScreen'
+import { OutboundScreen } from './features/outbound/OutboundScreen'
+import { OutboundShipmentScreen } from './features/outbound/OutboundShipmentForm'
+import { ReservationsScreen } from './features/outbound/ReservationsScreen'
+import { PurchaseOrderScreen } from './features/purchasing/PurchaseOrderForm'
+import { PurchaseOrdersScreen } from './features/purchasing/PurchaseOrdersScreen'
 import { ProductsScreen } from './features/catalog/ProductsScreen'
 import { DashboardScreen } from './features/dashboard/DashboardScreen'
 import { CustomersScreen } from './features/parties/CustomersScreen'
@@ -125,6 +134,16 @@ function Application({ options }: { readonly options?: ApplicationBootOptions })
         >
           {route === 'analysis' ? (
             recordId === undefined ? <ProjectsScreen locale={locale} /> : <ProjectEditor projectId={recordId} locale={locale} />
+          ) : route === 'purchases' ? (
+            recordId === undefined ? <PurchaseOrdersScreen locale={locale} /> : <PurchaseOrderScreen orderId={recordId} locale={locale} />
+          ) : route === 'inbound' ? (
+            recordId === undefined ? <InboundScreen locale={locale} /> : <InboundShipmentScreen shipmentId={recordId} locale={locale} />
+          ) : route === 'inventory' ? (
+            recordId === undefined ? <StockScreen locale={locale} /> : <ProductStockScreen productId={recordId} locale={locale} />
+          ) : route === 'reservations' ? (
+            <ReservationsScreen locale={locale} />
+          ) : route === 'outbound' ? (
+            recordId === undefined ? <OutboundScreen locale={locale} /> : <OutboundShipmentScreen shipmentId={recordId} locale={locale} />
           ) : route === 'products' ? (
             <ProductsScreen locale={locale} />
           ) : route === 'suppliers' ? (

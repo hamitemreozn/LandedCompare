@@ -6,6 +6,7 @@ import { formatInstant } from '../../i18n/format'
 import type { SupportedLocale } from '../../i18n'
 import { Banner, EmptyState } from '../../ui/Feedback'
 import { listProducts } from '../catalog/productService'
+import type { InboundShipmentSummary, OutboundShipmentSummary, PurchaseOrderSummary, Reservation, StockPosition } from '../../cloud'
 import { listCustomers, listSuppliers } from '../parties/partyService'
 import { countActive, type ActiveCounts } from '../shared/masterData'
 import { PageHeading } from '../shared/MasterDataPage'
@@ -22,6 +23,11 @@ interface Summary {
   readonly products: ActiveCounts
   readonly suppliers: ActiveCounts
   readonly customers: ActiveCounts
+  readonly stock: readonly StockPosition[]
+  readonly orders: readonly PurchaseOrderSummary[]
+  readonly inbound: readonly InboundShipmentSummary[]
+  readonly outbound: readonly OutboundShipmentSummary[]
+  readonly reservations: readonly Reservation[]
   readonly recent: readonly RecentEntry[]
 }
 
@@ -35,10 +41,13 @@ export function DashboardScreen({ locale }: { readonly locale: SupportedLocale }
   const load = useCallback(async () => {
     try {
       const organizationId = runtime.organization.id
-      const [products, suppliers, customers] = await Promise.all([
+      const { operations } = runtime.gateway
+      const [products, suppliers, customers, stock, orders, inbound, outbound, reservations] = await Promise.all([
         listProducts(runtime.gateway, organizationId),
         listSuppliers(runtime.gateway, organizationId),
         listCustomers(runtime.gateway, organizationId),
+        operations.listStock(organizationId), operations.listPurchaseOrders(organizationId), operations.listInboundShipments(organizationId),
+        operations.listOutboundShipments(organizationId), operations.listReservations(organizationId),
       ])
       const recent: RecentEntry[] = [
         ...products.map((record) => ({ id: record.id, label: record.name, kind: t('product.one'), updatedAt: record.updatedAt })),
@@ -49,7 +58,7 @@ export function DashboardScreen({ locale }: { readonly locale: SupportedLocale }
         products: countActive(products),
         suppliers: countActive(suppliers),
         customers: countActive(customers),
-        recent,
+        stock, orders, inbound, outbound, reservations, recent,
       })
       setError(undefined)
     } catch (cause) {
@@ -64,6 +73,13 @@ export function DashboardScreen({ locale }: { readonly locale: SupportedLocale }
     { label: t('dashboard.suppliers'), counts: summary.suppliers, href: hrefFor('suppliers') },
     { label: t('dashboard.customers'), counts: summary.customers, href: hrefFor('customers') },
   ]
+  const count = <T extends { readonly status: string }>(rows: readonly T[], ...statuses: readonly string[]) => rows.filter((row) => statuses.includes(row.status)).length
+  const work = summary === undefined ? [] : [
+    { route: 'purchases', label: 'openOrders', value: count(summary.orders, 'ORDERED'), meta: t('operations.dashboard.drafts', { count: count(summary.orders, 'DRAFT') }) },
+    { route: 'inbound', label: 'onTheWay', value: count(summary.inbound, 'IN_TRANSIT', 'IN_CUSTOMS', 'ARRIVED'), meta: t('operations.dashboard.inCustoms', { count: count(summary.inbound, 'IN_CUSTOMS') }) },
+    { route: 'outbound', label: 'toDispatch', value: count(summary.outbound, 'DRAFT'), meta: t('operations.dashboard.reservations', { count: summary.reservations.filter((row) => row.status === 'ACTIVE' && row.remainingQuantity !== '0').length }) },
+    { route: 'inventory', label: 'shortStock', value: summary.stock.filter((row) => row.available.startsWith('-')).length, meta: t('operations.dashboard.shortStockHint') },
+  ] as const
   const nothingYet = summary !== undefined && summary.products.total + summary.suppliers.total + summary.customers.total === 0
 
   return (
@@ -79,6 +95,15 @@ export function DashboardScreen({ locale }: { readonly locale: SupportedLocale }
       ) : null}
       {summary === undefined ? <p className="text-muted">{t('common.loading')}</p> : (
         <>
+          <div className="stat-grid">
+            {work.map((card) => (
+              <a className="stat" key={card.route} href={hrefFor(card.route)}>
+                <span className="stat__label">{t(`operations.dashboard.${card.label}`)}</span>
+                <span className="stat__value">{card.value}</span>
+                <span className="stat__meta">{card.meta}</span>
+              </a>
+            ))}
+          </div>
           <div className="stat-grid">
             {cards.map((card) => (
               <a className="stat" key={card.href} href={card.href}>

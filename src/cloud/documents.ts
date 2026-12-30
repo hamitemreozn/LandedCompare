@@ -39,14 +39,25 @@ export function documentFromRow<T>(row: DocumentRow): T {
   return document as T
 }
 
+export interface NewestPage {
+  readonly column: string
+  readonly value: string
+  /** An integer column that only grows. */
+  readonly orderBy: string
+  readonly before?: number
+  readonly limit: number
+}
+
 /**
  * What a document gateway needs from the data gateway: complete reads, one
- * record, and one mutation. Kept to these three so the document modules hold
+ * record, the newest rows of a long history, and one mutation. Kept to these four so the document modules hold
  * no transport code of their own.
  */
 export interface DocumentClient {
   list(view: string, columns: string, organizationId: string): Promise<DocumentRow[]>
   read(view: string, organizationId: string, id: string): Promise<DocumentRow>
+  /** One page of the rows matching one column, newest first. Not a complete read, and not presented as one. */
+  newest(view: string, organizationId: string, page: NewestPage): Promise<DocumentRow[]>
   /** Calls an RPC that returns exactly one row of a view. */
   write(name: string, organizationId: string, parameters: Record<string, unknown>): Promise<DocumentRow>
 }

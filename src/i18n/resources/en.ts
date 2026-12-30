@@ -1,4 +1,5 @@
 import { analysisEn } from './analysis'
+import { operationsEn } from './operations'
 import type { TranslationResource } from './types'
 
 const en: TranslationResource = {
@@ -211,13 +212,12 @@ const en: TranslationResource = {
     operations: 'Operations',
     quoteAnalysis: 'Quote analysis',
     purchases: 'Purchasing',
-    shipments: 'Shipments',
+    inbound: 'Inbound',
+    reservations: 'Reservations',
+    outbound: 'Customer Shipments',
     inventory: 'Inventory',
-    settings: 'Settings',
     administration: 'Administration',
     organization: 'Company',
-    comingSoon: 'later',
-    notAvailableYet: 'This section is not available yet.',
   },
   invitationConfirmation: {
     title: 'Use this link on this device?',
@@ -466,6 +466,7 @@ const en: TranslationResource = {
     historicalNote: 'Existing customer history is preserved.',
   },
   analysis: analysisEn,
+  operations: operationsEn,
   quote: {
     quote: 'Quote',
     currency: 'Currency',

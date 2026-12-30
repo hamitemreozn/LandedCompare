@@ -1,4 +1,5 @@
 import type { AnalysisText } from './analysis'
+import type { OperationsText } from './operations'
 
 /**
  * Structural shape every supported-locale resource must satisfy. `en.ts` and
@@ -197,13 +198,12 @@ export interface TranslationResource {
     readonly operations: string
     readonly quoteAnalysis: string
     readonly purchases: string
-    readonly shipments: string
+    readonly inbound: string
+    readonly reservations: string
+    readonly outbound: string
     readonly inventory: string
-    readonly settings: string
     readonly administration: string
     readonly organization: string
-    readonly comingSoon: string
-    readonly notAvailableYet: string
   }
   readonly invitationConfirmation: {
     readonly title: string
@@ -441,6 +441,7 @@ export interface TranslationResource {
     readonly historicalNote: string
   }
   readonly analysis: AnalysisText
+  readonly operations: OperationsText
   readonly quote: {
     readonly quote: string
     readonly currency: string

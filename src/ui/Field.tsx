@@ -81,7 +81,7 @@ interface TextFieldProps {
   readonly placeholder?: string
   readonly autoFocus?: boolean
   readonly inputMode?: 'text' | 'decimal'
-  readonly type?: 'text' | 'email' | 'password'
+  readonly type?: 'text' | 'email' | 'password' | 'date'
   /** Rendered between the control and its error/hint. */
   readonly extra?: ReactNode
 }

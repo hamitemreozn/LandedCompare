@@ -75,6 +75,7 @@ import {
 } from './errors'
 
 import type { DocumentClient, DocumentRow } from './documents'
+import { createOperationsGateway, type OperationsGateway } from './operations'
 import { createProjectGateway, type ProjectGateway } from './projects'
 
 export type MembershipRole = 'OWNER' | 'ADMIN' | 'MEMBER'
@@ -333,6 +334,7 @@ export interface DataGateway {
   readonly identity: IdentityGateway
   readonly catalog: CatalogGateway
   readonly projects: ProjectGateway
+  readonly operations: OperationsGateway
   readonly admin: AdministrationGateway
   /** The signed-in user's id, or null. */
   currentUserId(): Promise<string | null>
@@ -909,6 +911,15 @@ export function createDataGateway(client: CloudClient, options: DataGatewayOptio
       )
       return exactlyOne(rows, organizationId)
     },
+    async newest(view, organizationId, page) {
+      const rows = await run<DocumentRow[]>(() => {
+        let query = client.from(view).select('*').eq('organization_id', organizationId).eq(page.column, page.value)
+        if (page.before !== undefined) query = query.lt(page.orderBy, page.before)
+        return query.order(page.orderBy, { ascending: false }).limit(page.limit) as unknown as PromiseLike<PostgrestOutcome<DocumentRow[]>>
+      })
+      if (rows.length === 0) await assertStillMember(organizationId)
+      return rows
+    },
     write: (name, organizationId, parameters) =>
       mutate(organizationId, async () => one(await run<DocumentRow[]>(() => client.rpc(name, parameters)))),
   }
@@ -1218,6 +1229,7 @@ export function createDataGateway(client: CloudClient, options: DataGatewayOptio
     identity,
     catalog,
     projects: createProjectGateway(documents),
+    operations: createOperationsGateway(documents),
     admin,
     currentUserId,
     currentUserEmail,
