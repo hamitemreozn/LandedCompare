@@ -9,7 +9,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { hrefFor } from '../../app/routes'
 import { useAppRuntime } from '../../app/runtime'
-import type { ProjectDocument } from '../../cloud'
+import type { ProjectDocument, SupplierRecord } from '../../cloud'
 import type { SupportedLocale } from '../../i18n'
 import { Banner } from '../../ui/Feedback'
 import { Icons } from '../../ui/icons'
@@ -35,6 +35,8 @@ export interface SectionProps {
   readonly draft: ProjectDraft
   readonly change: (update: (draft: ProjectDraft) => ProjectDraft) => void
   readonly references: ProjectReferences
+  /** A supplier created from inside the project. */
+  readonly onSupplierAdded: (supplier: SupplierRecord) => void
   /** The message for a field, already translated, or undefined. */
   readonly errorAt: (path: string, typed?: string) => string | undefined
   readonly locale: SupportedLocale
@@ -47,7 +49,7 @@ export function ProjectEditor({ projectId, locale }: { readonly projectId: strin
   const [failure, setFailure] = useState<unknown>()
   // Held here, above the keyed form, so saving — which rebuilds the form — keeps the user's place.
   const [tab, setTab] = useState<Tab>()
-  const { references, failure: referenceFailure, reload: reloadReferences } = useProjectReferences()
+  const { references, failure: referenceFailure, reload: reloadReferences, addSupplier } = useProjectReferences()
 
   const load = useCallback(() => {
     gateway.projects.read(organization.id, projectId).then((loaded) => { setProject(loaded); setFailure(undefined) }, setFailure)
@@ -67,17 +69,18 @@ export function ProjectEditor({ projectId, locale }: { readonly projectId: strin
   return (
     <LoadedProject
       key={`${project.id}:${project.version}`} project={project} references={references} locale={locale}
-      tab={tab ?? (project.quoteCount > 0 ? 'comparison' : 'requirements')} onTab={setTab} onStored={setProject} onReload={load}
+      tab={tab ?? (project.quoteCount > 0 ? 'comparison' : 'requirements')} onTab={setTab} onSupplierAdded={addSupplier} onStored={setProject} onReload={load}
     />
   )
 }
 
-function LoadedProject({ project, references, locale, tab, onTab, onStored, onReload }: {
+function LoadedProject({ project, references, locale, tab, onTab, onSupplierAdded, onStored, onReload }: {
   readonly project: ProjectDocument
   readonly references: ProjectReferences
   readonly locale: SupportedLocale
   readonly tab: Tab
   readonly onTab: (tab: Tab) => void
+  readonly onSupplierAdded: (supplier: SupplierRecord) => void
   readonly onStored: (project: ProjectDocument) => void
   readonly onReload: () => void
 }) {
@@ -137,7 +140,7 @@ function LoadedProject({ project, references, locale, tab, onTab, onStored, onRe
     comparison: { done: false, note: t('analysis.tabs.comparisonNote') },
   }
 
-  const section: SectionProps = { draft, change: setDraft, references, errorAt, locale }
+  const section: SectionProps = { draft, change: setDraft, references, onSupplierAdded, errorAt, locale }
   const customCurrency = !(BUILT_IN_CURRENCIES as readonly string[]).includes(draft.baseCurrency)
 
   return (

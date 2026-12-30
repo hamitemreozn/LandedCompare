@@ -11,10 +11,12 @@ import { UnitCell } from '../shared/UnitCell'
 import { unitLabel } from '../shared/units'
 import { emptyOffer, emptyPrice, errorPath, type OfferDraft, type PriceDraft, type RequirementDraft } from './projectDraft'
 import type { SectionProps } from './ProjectEditor'
+import { NewSupplier } from './NewSupplier'
 
-export function QuotesSection({ draft, change, references, errorAt, locale }: SectionProps) {
+export function QuotesSection({ draft, change, references, onSupplierAdded, errorAt, locale }: SectionProps) {
   const { t } = useTranslation()
   const [selected, setSelected] = useState<string>()
+  const [adding, setAdding] = useState(false)
   const [removing, setRemoving] = useState<string>()
   const cancelRemoving = useCallback(() => setRemoving(undefined), [])
   const nameOf = (id: string) => references.suppliers.find((supplier) => supplier.id === id)?.displayName ?? id
@@ -27,11 +29,13 @@ export function QuotesSection({ draft, change, references, errorAt, locale }: Se
   const available = references.suppliers
     .filter((supplier) => supplier.active && !draft.offers.some((offer) => offer.supplierId === supplier.id))
     .sort((left, right) => compareText(left.displayName, right.displayName, locale))
-  const addSupplier = (
+  const addOffer = (id: string) => { change((current) => ({ ...current, offers: [...current.offers, emptyOffer(id, current.baseCurrency)] })); setSelected(id) }
+  // An empty list to choose from would look like a broken one.
+  const addSupplier = available.length === 0 ? null : (
     <CellSelect
       label={t('analysis.offer.addSupplier')} value=""
       options={[{ value: '', label: t('analysis.offer.chooseSupplier') }, ...available.map((supplier) => ({ value: supplier.id, label: supplier.displayName }))]}
-      onChange={(id) => { if (id !== '') { change((current) => ({ ...current, offers: [...current.offers, emptyOffer(id, current.baseCurrency)] })); setSelected(id) } }}
+      onChange={(id) => { if (id !== '') addOffer(id) }}
     />
   )
   const current = draft.offers.find((offer) => offer.supplierId === selected) ?? draft.offers[0]
@@ -39,7 +43,13 @@ export function QuotesSection({ draft, change, references, errorAt, locale }: Se
   return (
     <>
       <section className="card">
-        <div className="card__header"><h2 className="card__title">{t('analysis.offer.title')}</h2><div>{addSupplier}</div></div>
+        <div className="card__header"><h2 className="card__title">{t('analysis.offer.title')}</h2><div className="row row--end">{addSupplier}
+          <button type="button" className="button button--small" aria-expanded={adding} onClick={() => setAdding(true)}>{t('analysis.offer.newSupplier')}</button></div></div>
+        {available.length === 0 && !adding ? <p className="card__body text-sm">{t('analysis.offer.allUsed')}</p> : null}
+        {adding ? (
+          <NewSupplier suppliers={references.suppliers} used={draft.offers.map((offer) => offer.supplierId)} locale={locale} onCancel={() => setAdding(false)}
+            onChosen={(supplier, created) => { if (created) onSupplierAdded(supplier); addOffer(supplier.id); setAdding(false) }} />
+        ) : null}
         {draft.offers.length === 0 ? <EmptyState title={t('analysis.offer.addSupplier')} body={t('analysis.offer.noSuppliers')} />
           : draft.requirements.length === 0 ? <EmptyState title={t('analysis.requirement.title')} body={t('analysis.offer.noRequirements')} /> : (
             <>

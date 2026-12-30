@@ -55,6 +55,7 @@ export function StockScreen({ locale }: { readonly locale: SupportedLocale }) {
         <div className="row">
           <button type="button" className="button" onClick={exportStock}>{t('operations.stock.exportStock')}</button>
           <button type="button" className="button" onClick={() => void exportMovements()}>{t('operations.stock.exportMovements')}</button>
+          <a className="button button--primary" href={hrefForNew('inventory')}>{t('operations.stock.entry.title')}</a>
         </div>
       )}
       searchFields={(row) => [row.sku, row.name]}

@@ -38,6 +38,34 @@ describe('stock', () => {
     expect(within(row).getAllByRole('cell').map((cell) => cell.textContent)).toEqual(['EldivenELD-M · Adet', '100', '30', '70', '500', 'Yola çıkmadı: 200 · Yolda: 300'])
   })
 
+  it('enters goods that are already here, as the opening balance first and as an addition later', async () => {
+    let row = stockRow({ physical: '0', reserved: '0', available: '0', movement_count: 0 })
+    await open('#/inventory', ({ documents }) => {
+      documents.put('stock', row)
+      documents.on('post_stock_movement', (input) => {
+        row = stockRow({ physical: input.p_type === 'OPENING_BALANCE' ? '40' : '52', movement_count: 1 })
+        documents.put('stock', row)
+        return row
+      })
+    })
+    await harness.user.click(await screen.findByRole('link', { name: 'Stok Girişi' }))
+    await enter('Ürün', 'ELD-M')
+    await enter(/^Eklenecek miktar \(Adet\)/, '40')
+    expect(screen.getByText('Kaydedince 40 Adet olacak.')).toBeInTheDocument()
+    await click('Stoğa ekle')
+    expect(await screen.findByText(/Eldiven: 40 Adet eklendi. Stokta şimdi 40 Adet var/)).toBeInTheDocument()
+    expect(screen.getByLabelText('Ürün')).toHaveValue('')
+
+    await enter('Ürün', 'ELD-M')
+    await screen.findByText('Sistemde şu an 40 Adet var.')
+    await enter(/^Eklenecek miktar \(Adet\)/, '12')
+    await click('Stoğa ekle')
+    await screen.findByText(/Stokta şimdi 52 Adet var/)
+    const sent = calls('post_stock_movement')
+    expect(sent).toMatchObject([{ p_type: 'OPENING_BALANCE', p_quantity: '40', p_reason: '' }, { p_type: 'POSITIVE_ADJUSTMENT', p_quantity: '12', p_reason: 'OTHER' }])
+    expect(sent[0]!.p_id).not.toBe(sent[1]!.p_id)
+  })
+
   it('asks before stock goes below zero and repeats the same posting with the confirmation', async () => {
     await open(`#/inventory/${IDS.product}`, ({ documents }) => {
       documents.put('stock', stockRow())
@@ -48,11 +76,11 @@ describe('stock', () => {
         return stockRow({ physical: '-20' })
       })
     })
-    await harness.user.click(await screen.findByRole('button', { name: 'Hareket gir' }))
+    await harness.user.click(await screen.findByRole('button', { name: 'Stok ekle / düş' }))
     await harness.user.click(screen.getByRole('combobox', { name: 'Hareket' }))
     // The opening balance exists, so it is not offered a second time.
     expect(screen.queryByRole('option', { name: 'Açılış stoğu' })).not.toBeInTheDocument()
-    await harness.user.click(screen.getByRole('option', { name: 'Stok azalışı düzeltmesi' }))
+    await harness.user.click(screen.getByRole('option', { name: 'Stoktan düşme' }))
     await enter(/^Miktar \(Adet\)/, '120')
     await click('Kaydet')
     const dialog = await screen.findByRole('dialog', { name: 'Yine de devam edilsin mi?' })

@@ -35,6 +35,7 @@ const LINE = [{ x: -80, y: 26 }, ...STOPS.map((stop, index) => ({ x: 100 + index
 
 const TASK_ICONS: Readonly<Record<TaskKind, LucideIcon>> = {
   short: Icons.short, receive: Icons.inbound, lateShipment: Icons.late, lateOrder: Icons.late, dispatch: Icons.outbound, dispatchDated: Icons.outbound, reservation: Icons.reservations, order: Icons.draft,
+  projectEmpty: Icons.compare, quote: Icons.compare, decide: Icons.compare, deliver: Icons.outbound, finishShipment: Icons.check, finishOrder: Icons.check,
 }
 
 const QUICK: readonly { readonly key: string; readonly href: string; readonly icon: LucideIcon }[] = [
@@ -42,6 +43,7 @@ const QUICK: readonly { readonly key: string; readonly href: string; readonly ic
   { key: 'order', href: hrefForNew('purchases'), icon: Icons.purchasing },
   { key: 'inbound', href: hrefForNew('inbound'), icon: Icons.inbound },
   { key: 'outbound', href: hrefForNew('outbound'), icon: Icons.outbound },
+  { key: 'stockEntry', href: hrefForNew('inventory'), icon: Icons.inventory },
   { key: 'stock', href: hrefFor('inventory'), icon: Icons.count },
 ]
 
@@ -70,19 +72,19 @@ export function DashboardScreen({ locale }: { readonly locale: SupportedLocale }
       </div>
     )
   }
-  const moving = data.inbound.filter((row) => (row.status === 'IN_TRANSIT' || row.status === 'IN_CUSTOMS' || row.status === 'ARRIVED') && row.receiptProgress !== 'FULL')
+  const moving = data.inbound.filter((row) => (row.status === 'IN_TRANSIT' || row.status === 'IN_CUSTOMS' || row.status === 'ARRIVED'))
   const inCustoms = moving.filter((row) => row.status === 'IN_CUSTOMS').length
   const values: Readonly<Record<(typeof STOPS)[number]['route'], number>> = {
     analysis: data.projects.filter((project) => project.active).length,
-    purchases: data.orders.filter((order) => order.status === 'ORDERED' && order.receiptProgress !== 'FULL').length,
+    purchases: data.orders.filter((order) => order.status === 'ORDERED').length,
     inbound: moving.length,
     inventory: data.stock.filter((row) => row.physical !== '0').length,
-    outbound: data.outbound.filter((row) => row.status === 'DRAFT').length,
+    outbound: data.outbound.filter((row) => row.status === 'DRAFT' || row.status === 'DISPATCHED').length,
   }
   const waitingAt = (route: RouteId) => tasks.some((task) => task.stop === route)
   const setUp = [
     { key: 'product', done: data.products.length > 0, href: hrefForNew('products') }, { key: 'supplier', done: data.suppliers.length > 0, href: hrefForNew('suppliers') },
-    { key: 'customer', done: data.customers.length > 0, href: hrefForNew('customers') }, { key: 'stock', done: data.stock.some((row) => row.movementCount > 0), href: hrefFor('inventory') },
+    { key: 'customer', done: data.customers.length > 0, href: hrefForNew('customers') }, { key: 'stock', done: data.stock.some((row) => row.movementCount > 0), href: hrefForNew('inventory') },
   ]
 
   return (
@@ -157,7 +159,7 @@ function TaskList({ tasks, locale }: { readonly tasks: readonly HomeTask[]; read
           {shown.map((task) => {
             const Icon = TASK_ICONS[task.kind]
             const words = {
-              code: task.code, party: task.party, name: task.name, date: formatDate(task.date, locale),
+              code: task.code, party: task.party, name: task.name, count: task.count, date: formatDate(task.date, locale),
               amount: task.amount === undefined ? undefined : formatExact(task.amount, locale), unit: task.unit === undefined ? undefined : unitLabel(task.unit, t),
             }
             return (

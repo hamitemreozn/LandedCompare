@@ -8,7 +8,7 @@ export interface ProjectReferences {
 }
 
 /** The master data a project refers to, read once per opened project. */
-export function useProjectReferences(): { references?: ProjectReferences; failure?: unknown; reload: () => void } {
+export function useProjectReferences(): { references?: ProjectReferences; failure?: unknown; reload: () => void; addSupplier: (supplier: SupplierRecord) => void } {
   const { gateway, organization } = useAppRuntime()
   const [references, setReferences] = useState<ProjectReferences>()
   const [failure, setFailure] = useState<unknown>()
@@ -19,5 +19,6 @@ export function useProjectReferences(): { references?: ProjectReferences; failur
     )
   }, [gateway, organization.id])
   useEffect(reload, [reload])
-  return { references, failure, reload }
+  const addSupplier = useCallback((supplier: SupplierRecord) => setReferences((current) => current && { ...current, suppliers: [...current.suppliers, supplier] }), [])
+  return { references, failure, reload, addSupplier }
 }

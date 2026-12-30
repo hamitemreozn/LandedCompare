@@ -146,10 +146,10 @@ export interface PurchaseOrderSummary extends DocumentStamps, PurchaseOrderField
   readonly total: string
   readonly shipmentProgress: Progress
   readonly receiptProgress: Progress
+  readonly analysisRef?: AnalysisReference
 }
 
 export interface PurchaseOrderDocument extends PurchaseOrderSummary {
-  readonly analysisRef?: AnalysisReference
   readonly lines: readonly PurchaseOrderLine[]
 }
 
@@ -339,7 +339,7 @@ export interface OperationsGateway {
 }
 
 const STAMPS = 'id,organization_id,created_at,updated_at,created_by,updated_by,version'
-const ORDER_SUMMARY = `${STAMPS},code,supplier_id,supplier_name,currency,status,order_date,expected_date,incoterm,payment_terms,reference,note,line_count,total,shipment_progress,receipt_progress`
+const ORDER_SUMMARY = `${STAMPS},code,supplier_id,supplier_name,currency,status,order_date,expected_date,incoterm,payment_terms,reference,note,line_count,total,shipment_progress,receipt_progress,analysis_ref`
 const INBOUND_SUMMARY = `${STAMPS},code,supplier_id,supplier_name,status,reference,carrier,tracking_ref,transport_mode,departure_date,eta,customs_cleared_on,actual_arrival_date,note,purchase_order_id,purchase_order_code,line_count,receipt_progress`
 const OUTBOUND_SUMMARY = `${STAMPS},code,customer_id,customer_name,recipient_note,status,planned_dispatch_date,dispatched_on,delivered_date,dispatch_reversed_at,reference,carrier,note,line_count`
 

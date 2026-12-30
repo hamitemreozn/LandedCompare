@@ -3564,7 +3564,8 @@ invitations do not support; deferred as post-pilot hardening.
 ## 32. Phase 21 implementation status — whole-company backup and restore
 
 §16 is the design; this is what was built (`20261230140000_restore.sql`,
-`src/backup/cloud/`). **Local only; not deployed.**
+`src/backup/cloud/`). Live since 30 December 2026; not yet rehearsed
+against a fresh hosted project.
 
 | §16 says | Built |
 | --- | --- |

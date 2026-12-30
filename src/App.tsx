@@ -9,6 +9,7 @@ import { ProjectsScreen } from './features/analysis/ProjectsScreen'
 import { InboundScreen } from './features/inbound/InboundScreen'
 import { InboundShipmentScreen } from './features/inbound/InboundShipmentScreen'
 import { ProductStockScreen } from './features/inventory/ProductStockScreen'
+import { StockEntryScreen } from './features/inventory/StockEntryScreen'
 import { StockScreen } from './features/inventory/StockScreen'
 import { OutboundScreen } from './features/outbound/OutboundScreen'
 import { OutboundShipmentScreen } from './features/outbound/OutboundShipmentForm'
@@ -140,7 +141,7 @@ function Application({ options }: { readonly options?: ApplicationBootOptions })
           ) : route === 'inbound' ? (
             recordId === undefined ? <InboundScreen locale={locale} creating={creating} /> : <InboundShipmentScreen key={recordId} shipmentId={recordId} locale={locale} />
           ) : route === 'inventory' ? (
-            recordId === undefined ? <StockScreen locale={locale} /> : <ProductStockScreen key={recordId} productId={recordId} locale={locale} />
+            creating ? <StockEntryScreen locale={locale} /> : recordId === undefined ? <StockScreen locale={locale} /> : <ProductStockScreen key={recordId} productId={recordId} locale={locale} />
           ) : route === 'reservations' ? (
             <ReservationsScreen locale={locale} creating={creating} recordId={recordId} />
           ) : route === 'outbound' ? (
