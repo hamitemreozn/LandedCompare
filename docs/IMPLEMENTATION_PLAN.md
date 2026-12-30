@@ -617,8 +617,8 @@ precisely why guessing now would be the expensive option.
   object copies them. A defect in the helper grants, the exposure list or the
   grant posture is a defect in every phase after this one.
 
-- **Phase 11 — Catalog Cloud Migration** (difficulty 7). **Implemented in the
-  working tree and deployed to the linked hosted project after the full local gate.**
+- **Phase 11 — Catalog Cloud Migration** (difficulty 7). **Implemented and
+  deployed to the linked hosted project after the full local gate.**
   *Objective:* the three screens that already exist run on shared data, on two
   machines, correctly.
   *Deliverables:* `app_data.products`, `app_data.suppliers` and
@@ -707,8 +707,7 @@ precisely why guessing now would be the expensive option.
   System](DESIGN_SYSTEM.md#what-phase-126-changed-globally-and-what-it-deliberately-did-not-touch)
   for the accurate account.
 
-- **Phase 12.7 — Application Shell Modernization** (difficulty 4, implemented
-  in the working tree — not yet committed).
+- **Phase 12.7 — Application Shell Modernization** (difficulty 4, done).
   *Objective:* apply the Phase 12.6 foundation to the parts of the shell that
   are visible on every screen.
   *Deliverables:* the shell decomposed into `Sidebar`/`Topbar`/`Breadcrumbs`/
@@ -932,8 +931,8 @@ assets, self-hosted IBM Plex fonts, the semantic token layer and a small
 primitive set exist; no screen was redesigned. See
 [Design System](DESIGN_SYSTEM.md).
 
-**Phase 12.7 — Application Shell Modernization is implemented in the working
-tree, not yet committed, and not yet reviewed.** Sidebar, topbar, breadcrumb
+**Phase 12.7 — Application Shell Modernization is implemented** — committed as
+`8c96801` and live in production. Sidebar, topbar, breadcrumb
 and an account menu were rebuilt onto the Phase 12.6 foundation — collapsible
 sidebar with persisted preference and an edge-mounted collapse handle on the
 rail's own boundary, Lucide icons on every nav entry, an off-canvas mobile
@@ -948,35 +947,19 @@ application-UI colour everywhere it had spread). An independent audit then
 reviewed the finished shell and accepted three findings — mobile drawer
 accessibility, dark-surface focus contrast, and this document's own drift —
 all remediated (F12.7-01–03, see [Design System](DESIGN_SYSTEM.md)). Business
-screens, auth flows and domain behaviour are unchanged throughout. Do not
-treat this phase as closed until it has had a human visual review and
-been committed — see this phase's own implementation reports for what was and
-wasn't touched. Phase 13 onward remains not started.
+screens, auth flows and domain behaviour are unchanged throughout. A final
+human visual sign-off is not recorded here. Phase 13 onward remains not started.
 
-**On entering pilot data — revised by Phase 9.5.** The Phase 9 wiring is done:
-`runSnapshotMaintenance()` runs on startup, `ensurePreMigrationSnapshot()` is
-called before any upgrade and blocks it on failure, and the staleness state is on
-the first screen the user sees. Master data can be entered and is snapshotted
-daily.
+**On entering pilot data — revised after Phase 12.** Data entered now goes to
+PostgreSQL and is shared by every device. The honest limits:
 
-But the advice that followed from it has changed, and the honest limits are now
-these:
-
-- **The local database is not where the company's data lives.** Phase 11
-  migrates products, suppliers and customers to PostgreSQL and retires the local
-  database after backup, atomic import and read-back verification. The path is implemented
-  ([Cloud & Multi-User Architecture](CLOUD_MULTIUSER_ARCHITECTURE.md) §15) and
-  small amounts of data will move cleanly — but **bulk entry of the company's
-  real catalogue is better done after Phase 11 than before it.**
-- **There is still no way to press "export a backup".** The freshness warning is
-  truthful and stays loud. Locally that has not changed; in the cloud, export
-  arrives in Phase 12, deliberately before the modules that produce data worth
-  losing.
+- **A backup can be exported, not restored.** An OWNER or ADMIN downloads the
+  company file from the company screen; nothing reads it back until Phase 21.
+- **Nobody is reminded to export**, and the Free plan makes no automatic
+  backups. The weekly operator dump set ([Deployment](DEPLOYMENT.md)) is the
+  only full recovery path, and its restore has not been rehearsed.
 - **Nothing operational exists.** No projects, quotes, comparisons, orders,
   shipments or stock. Master data entered now is exactly that — master data.
-- **The catalogue is multi-device.** Independent authenticated sessions read
-  the same authoritative PostgreSQL rows; later operational modules remain unbuilt.
 
-So: entering a handful of real records to exercise the screens is reasonable.
-Loading the company's full catalogue, and running the pilot on it, are not — and
-the first of those is now worth waiting for Phase 11 rather than doing twice.
+So: entering real master data is reasonable once somebody actually runs the
+weekly dump. Running the pilot's daily operations on it is not possible yet.

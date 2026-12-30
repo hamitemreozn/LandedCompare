@@ -416,7 +416,13 @@ export function useApplicationBoot(options: ApplicationBootOptions = {}) {
         if (cancelled) return
       }
       setState({ phase: 'READY', runtime })
-    })()
+    })().catch((cause: unknown) => {
+      // Every EXPECTED failure is a named state above. Anything else is a bug —
+      // but an unhandled rejection here would leave "connecting…" on screen for
+      // ever, with no explanation and no button. Report it, and offer a retry.
+      console.error('the boot sequence failed unexpectedly', cause)
+      if (!cancelled) setState({ phase: 'UNAVAILABLE', code: 'UNEXPECTED' })
+    })
 
     return () => {
       cancelled = true

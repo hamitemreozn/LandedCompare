@@ -8,9 +8,7 @@ redesign — see "What Phase 12.6 deliberately did not do" below.
 **Phase 12.7 — Application Shell Modernization** consumes this foundation in
 the sidebar, topbar and breadcrumb — see
 ["Phase 12.7 — Application Shell Modernization"](#phase-127--application-shell-modernization)
-below, and [Implementation Plan](IMPLEMENTATION_PLAN.md)'s Phase 12.7 entry
-for its status (implemented in the working tree, not yet committed or
-reviewed).
+below, and [Implementation Plan](IMPLEMENTATION_PLAN.md)'s Phase 12.7 entry.
 
 ## Brand assets
 
@@ -331,7 +329,7 @@ colours on these elements were not touched.
 
 ## Phase 12.7 — Application Shell Modernization
 
-**Status: implemented in the working tree, not yet committed or reviewed**
+**Status: implemented, committed (`8c96801`) and live**
 (see [Implementation Plan](IMPLEMENTATION_PLAN.md)). Business logic, routing,
 auth, and every existing screen's inner content are unchanged — this phase is
 scoped to the chrome visible on every screen.

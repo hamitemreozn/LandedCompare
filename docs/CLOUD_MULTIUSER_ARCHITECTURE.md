@@ -12,13 +12,14 @@ application runs on once more than one person uses it.
 - The **local pilot** storage architecture this supersedes for shared business
   data → [Local Persistence & Backup](LOCAL_PERSISTENCE_AND_BACKUP.md)
 
-**Status: designed in Phase 9.5; the foundation is implemented in Phase 10.**
+**Status: designed in Phase 9.5; built and deployed in Phases 10–12.** Restore
+(§16) and everything from Phase 13 on is still design.
 This document was written before any of it existed, for the same reason Phase
 6.5 was: the modules that would be most expensive to retrofit — inventory,
 reservations, receipts — had not been built yet, and that was the last cheap
 moment to decide where the truth lives.
 
-What is now real, and what is still design, is recorded in §28 rather than
+What each phase built is recorded in §28–§31 rather than
 scattered through the sections. Nothing in the design was changed to match what
 was convenient to build; the three places where implementation proved a snippet
 here *wrong* are corrected in place and listed in §28, because an architecture
@@ -391,15 +392,14 @@ refresh that cannot be ATTEMPTED because the network or server is down is
 `OFFLINE` / `SERVER_UNAVAILABLE` and keeps the session, so the user continues
 when the connection returns (Audit A, A-L1). Sign-out removes the session from
 this device unconditionally — even offline with an expired access token — and
-only then asks the server to revoke it (A-M3). A session change made in another
+only then asks the server to revoke it (A-M3) — that one session, never the
+person's sessions on other devices. A session change made in another
 tab, and a membership withdrawn on the server, end the running application
 state rather than leaving it READY under the old identity (A-M2); §30 has the
 mechanism.
 
-**OPTIONAL FUTURE.** Custom SMTP (a free-tier transactional email provider) would
-enable real email invitations and self-service password reset. It changes the
-invitation *delivery*, not the model: the membership row and the role are
-unchanged. Nothing needs to be redesigned to add it.
+**OPTIONAL FUTURE.** Self-service password reset. Custom SMTP, which it needs, is
+already in place for invitations (Phase 12).
 
 ---
 
@@ -983,7 +983,8 @@ RLS, a view without `security_invoker`, a function left callable by `PUBLIC`.
 Three controls, in increasing strength:
 
 1. `supabase db lint` / the Security Advisor flags unprotected tables and
-   security-definer views in exposed schemas. Run in CI.
+   security-definer views in exposed schemas. The lint runs in CI; the Advisor
+   needs the linked project and is a manual release step (`npm run db:advisors`).
 2. **pgTAP assertions over the catalogue**, below. Written once in Phase 10,
    extended by every phase that adds an object, and they **fail on the day
    someone adds one without thinking** — the only kind of control that survives a
@@ -2239,7 +2240,7 @@ than a control.
 organisation export cannot rebuild a Supabase project. A dump set is not something
 the pilot user can produce, read, or restore. Both exist, for different disasters.
 
-**OPTIONAL FUTURE:** a CI job running the four dump commands on a schedule and
+**OPTIONAL FUTURE:** a CI job running the three dump commands on a schedule and
 storing the output in a **private** location. It removes the human from a weekly
 task and is not needed to start.
 
@@ -2414,7 +2415,11 @@ A paused Supabase project presents as `SERVER_UNAVAILABLE`. The normal member is
 never shown the word "Supabase", never shown "project paused", and never asked to
 do something they cannot do.
 
-**The OWNER and ADMIN see one extra panel**, and only they:
+**The OWNER and ADMIN see one extra panel**, and only they. *Not built yet:* the
+text exists (`cloudError.serverUnavailableAdmin`), but when the server does not
+answer the application cannot read the caller's role, so everyone currently sees
+the ordinary sentence. Showing it needs the last known role to be remembered on
+the device.
 
 > *Sunucu yanıt vermiyor. Ücretsiz plandaki proje yaklaşık bir hafta
 > kullanılmazsa otomatik olarak duraklatılır. Supabase panelinden projeyi
@@ -2915,14 +2920,12 @@ The pilot runs at **$0/month**.
 | --- | --- | --- |
 | Supabase Free project | $0 | one project; database, auth, API, Edge Functions |
 | Domain | $0 | not required — the hosted Supabase endpoint is used directly |
-| Hosting for the client | $0 | Tauri desktop builds run locally; a static web build, if ever wanted, fits a free static host |
-| Email | $0 | no SMTP provider — §4 removes the dependency |
-| Backups | $0 | portable export is a product feature; the infrastructure dump set is four CLI commands (§16-B) |
+| Hosting for the client | $0 | the web build is static hosting on Vercel; Tauri desktop builds (Phase 22) run locally |
+| Email | $0 | a custom SMTP provider for invitations and recovery (§31.7); which plan it is on is not recorded here |
+| Backups | $0 | portable export is a product feature; the infrastructure dump set is three CLI commands (§16-B) |
 
 Marked **OPTIONAL FUTURE**, none required: Supabase Pro (removes pausing, adds
-automatic backups and PITR), a custom domain, a transactional email provider for
-self-service password reset, and a paid static host with a custom domain for a web
-client.
+automatic backups and PITR), a custom domain, and paid static hosting.
 
 ---
 
@@ -3000,6 +3003,8 @@ class-conditional assertion is then about it automatically.
 | **Realtime, Storage, a second organisation, self-service password reset** | Unchanged: §23, §3, §20 and §4 respectively |
 
 ### The seam is built and not connected — deliberately
+
+*Historical: true at Phase 10. Phase 11 connected it (§29).*
 
 Nothing in `src/cloud/` is imported by `src/App.tsx`, `src/app/runtime.ts` or any
 feature service. Products, suppliers and customers still read and write
@@ -3220,14 +3225,8 @@ same way to the boot that observed it and to that boot's user.
 
 ## 31. Phase 12 implementation status — organisation administration, portable backup, A-L6, A-L7
 
-**Current deployment state.** Local and hosted histories match at **13/13**,
-with no pending or hosted-only migration. The Phase 12 migration
-`20260925120000_phase12_organization_administration.sql` is deployed; Audit A
-remains PASS.
-
-Phase 12 is implemented in the working tree against the Audit A checkpoint
-(`109f99e`), deployed, uncommitted and under final release review, including
-its security correction pass (§31.6). Its one forward migration is proved from
+Phase 12 is **closed**: committed as `c650f20` on top of the Audit A checkpoint
+(`109f99e`) and deployed, including its security correction pass (§31.6). Its one forward migration is proved from
 an empty local database and is present exactly once in the matching hosted
 history. No table, column or policy was added; the twelve earlier migrations
 are unchanged.

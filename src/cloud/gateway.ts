@@ -340,11 +340,16 @@ export interface DataGateway {
   signInWithPassword(email: string, password: string): Promise<void>
   /**
    * Ends the session ON THIS DEVICE, unconditionally, then asks the server to
-   * revoke it as a best effort. Resolves only once no credential remains in
-   * local storage; rejects if one does.
+   * revoke THAT session as a best effort. The person's sessions on other
+   * devices are untouched. Resolves only once no credential remains in local
+   * storage; rejects if one does.
    */
   signOut(): Promise<void>
-  /** Changes the caller's own Auth password. Does not clear the forced flag. */
+  /**
+   * Changes the caller's own Auth password. Does not clear the forced flag.
+   * Resolves when the account's password IS `newPassword` — including when it
+   * already was, so a retry after a failed next step can succeed.
+   */
   changeOwnPassword(newPassword: string): Promise<void>
   /**
    * Signs this device in with the session an invitation link delivered to the
@@ -1228,8 +1233,13 @@ export function createDataGateway(client: CloudClient, options: DataGatewayOptio
       //    directly and sign out again, which now finds no session and emits
       //    SIGNED_OUT to this tab and every other tab.
       // 3. Refuse to report success while any credential remains stored.
-      // 4. Only then ask the server to revoke the session everywhere. Offline,
-      //    that fails — harmlessly, because the device no longer holds it.
+      // 4. Only then ask the server to revoke this session, for the case where
+      //    step 2 had to clear storage without reaching it. Offline, that
+      //    fails — harmlessly, because the device no longer holds it.
+      //
+      // The scope is `local` — THIS session — in both calls. `global` here
+      // signed the person out on every other device whenever the request in
+      // step 2 was lost and this one got through.
       const accessToken = storedAccessToken()
 
       let local: { error: unknown } = { error: null }
@@ -1253,7 +1263,7 @@ export function createDataGateway(client: CloudClient, options: DataGatewayOptio
 
       if (accessToken) {
         try {
-          await client.auth.admin.signOut(accessToken, 'global')
+          await client.auth.admin.signOut(accessToken, 'local')
         } catch {
           // Best effort by definition: an expired token or no network cannot
           // revoke, and neither leaves anything usable on this device.
@@ -1269,6 +1279,11 @@ export function createDataGateway(client: CloudClient, options: DataGatewayOptio
         throw cloudErrorFromTransport(cause, isOnline())
       }
       if (result.error) {
+        // The password was already changed and a LATER step failed (clearing
+        // the onboarding flag), or the person re-entered the one they have.
+        // Either way the account's password is the one just typed; refusing it
+        // would leave them unable to finish with the password they chose.
+        if (isAuthApiError(result.error) && result.error.code === 'same_password') return
         throw authFailure(result.error, new CloudError('RECORD_INVALID', 'the password was refused'))
       }
     },

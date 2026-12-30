@@ -36,8 +36,8 @@
 # `config diff`. Setting them costs the hosted project nothing.
 #
 # WHEN LOCAL AND HOSTED MUST GENUINELY DIFFER on a governed property — the
-# first real case will be `auth.site_url` once a web client is deployed — the
-# supported mechanism is a remote-scoped override block, confirmed working on
+# first real case is `auth.site_url`, currently set on the hosted project by
+# hand (docs/DEPLOYMENT.md) — the supported mechanism is a remote-scoped override block, confirmed working on
 # this pinned CLI:
 #
 #   [remotes.pilot]
@@ -245,10 +245,9 @@ inspector_port = 8083
 # The Deno major version to use.
 deno_version = 2
 
-# Edge Function secrets are the ONLY place a secret key exists (§19). They are
-# never written to a file in this repository: locally the runtime is handed the
-# local stack's own throwaway key automatically, and on the hosted project they
-# are set once with `supabase secrets set`, out of band.
+# There is no project secret to set (§19). The platform hands every Edge Function
+# its server key, locally and hosted alike; `supabase secrets set` would only
+# create a second copy of it that drifts when the real one is rotated.
 # [edge_runtime.secrets]
 # secret_key = "env(SECRET_VALUE)"
 

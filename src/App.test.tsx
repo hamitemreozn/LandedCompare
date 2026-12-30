@@ -8,7 +8,7 @@
  * those hold.
  */
 
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import App from './App'
@@ -312,5 +312,94 @@ describe('the shell is keyboard reachable', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Ürünler' }),
     ).toBeInTheDocument()
+  })
+})
+
+describe('unexpected failures never leave a dead screen', () => {
+  afterEach(() => { vi.restoreAllMocks() })
+
+  it('a bug during boot shows a failure with a retry, and the retry works', async () => {
+    await setLocale('tr')
+    const reported = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const user = userEvent.setup()
+    const gateway = createMemoryCloudGateway()
+    const listOwnMemberships = gateway.identity.listOwnMemberships
+    gateway.identity.listOwnMemberships = async () => { throw new TypeError('not a cloud error') }
+    const view = render(<App options={{ gateway, inspectLegacy: false }} />)
+
+    expect(await screen.findByText('Uygulama açılamadı')).toBeInTheDocument()
+    expect(screen.getByText(/UNEXPECTED/)).toBeInTheDocument()
+    expect(screen.queryByText(/not a cloud error/)).not.toBeInTheDocument()
+    expect(reported).toHaveBeenCalled()
+
+    gateway.identity.listOwnMemberships = listOwnMemberships
+    await user.click(screen.getByRole('button', { name: 'Yeniden Dene' }))
+    expect(await screen.findByRole('navigation', { name: 'Ana menü' })).toBeInTheDocument()
+    view.unmount()
+  })
+
+  it('a screen that throws while rendering keeps the navigation, and another screen still opens', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const gateway = createMemoryCloudGateway()
+    // A row whose name cannot be rendered: the failure happens in render, not in the load.
+    gateway.catalog.listProducts = async () => [{
+      id: 'broken', organizationId: 'x', active: true, version: 1, sku: 'S', stockUnit: 'PIECE',
+      createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z',
+      name: { not: 'text' } as unknown as string,
+    }]
+    harness = await renderApp({ gateway, hash: '#/suppliers' })
+    await harness.user.click(screen.getByRole('link', { name: 'Ürünler' }))
+
+    expect(await screen.findByText(/Bu ekran beklenmedik bir hata nedeniyle gösterilemiyor/)).toBeInTheDocument()
+    expect(screen.getByRole('navigation', { name: 'Ana menü' })).toBeInTheDocument()
+
+    await goTo(harness, 'Tedarikçiler', 'Tedarikçiler')
+    expect(screen.queryByText(/Bu ekran beklenmedik/)).not.toBeInTheDocument()
+  })
+
+  it('a failure outside every screen shows the crash screen instead of a blank page', async () => {
+    await setLocale('tr')
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const gateway = createMemoryCloudGateway()
+    const organizations = await gateway.identity.listOrganizations()
+    gateway.identity.listOrganizations = async () => [{ ...organizations[0], name: { not: 'text' } as unknown as string }]
+    const view = render(<App options={{ gateway, inspectLegacy: false }} />)
+
+    expect(await screen.findByText('Uygulama beklenmedik şekilde durdu')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Uygulamayı yeniden yükle' })).toBeInTheDocument()
+    view.unmount()
+  })
+})
+
+describe('choosing a password', () => {
+  async function onPasswordScreen(gateway: ReturnType<typeof createMemoryCloudGateway>) {
+    await setLocale('tr')
+    const profile = await gateway.identity.readOwnProfile()
+    gateway.identity.readOwnProfile = async () => ({ ...profile!, mustChangePassword: true })
+    const view = render(<App options={{ gateway, inspectLegacy: false }} />)
+    const field = await screen.findByLabelText('Yeni parola')
+    return { view, field }
+  }
+
+  it('says the password was refused, not that something unexpected happened', async () => {
+    const user = userEvent.setup()
+    const gateway = createMemoryCloudGateway()
+    gateway.changeOwnPassword = async () => { throw new CloudError('RECORD_INVALID', 'weak') }
+    const { view, field } = await onPasswordScreen(gateway)
+    await user.type(field, 'password')
+    await user.click(screen.getByRole('button', { name: 'Parolayı kaydet' }))
+    expect(await screen.findByText(/Bu parola kabul edilmedi/)).toBeInTheDocument()
+    view.unmount()
+  })
+
+  it('names a connection failure as one', async () => {
+    const user = userEvent.setup()
+    const gateway = createMemoryCloudGateway()
+    gateway.changeOwnPassword = async () => { throw new CloudError('OFFLINE', 'offline') }
+    const { view, field } = await onPasswordScreen(gateway)
+    await user.type(field, 'LocalOnly!1')
+    await user.click(screen.getByRole('button', { name: 'Parolayı kaydet' }))
+    expect(await screen.findByText(/İnternet bağlantısı yok/)).toBeInTheDocument()
+    view.unmount()
   })
 })

@@ -2,23 +2,10 @@
 
 ## Current status
 
-**Current deployment state (authoritative).** Local and hosted migration
-histories match at **13/13**, with no pending or hosted-only migration;
-`20260925120000_phase12_organization_administration.sql` is deployed. Phase 12
-(organisation administration, portable backup, A-L6, A-L7, and its security
-correction pass) remains uncommitted and under final review. The corrected,
-invitation-based `admin-provision-user` is ACTIVE; `admin-reset-password` and
-the legacy password-reset RPC surface are absent. The Site URL and exact
-redirect allow-list are `https://landedcompare.vercel.app`, and custom SMTP is
-enabled and operational.
-
-Final verification completed with 92 unit-test files / 1,329 tests, 9 database
-test files / 256 assertions, 17 behavioural-security files / 141 tests, and
-18/18 hosted checks. Vercel production serves the verified current frontend.
-Real OWNER onboarding, additional-user provisioning, portable backup and the
-cross-device multi-user pilot smoke test succeeded. The final NO_MEMBERSHIP
-sign-out, Customer Status list-order wording and result-count alignment were
-manually accepted in production.
+What is deployed right now is stated once, in the [README](../README.md)
+"Status" section. The Phase 12 release was verified with real OWNER onboarding,
+additional-user provisioning, a portable backup download and a cross-device
+smoke test.
 
 *The paragraphs below record each earlier deployment as it happened.*
 
@@ -323,10 +310,13 @@ site_url = "https://the-real-origin.example"
 `config diff` then reports `Comparing against project … using [remotes.pilot]`
 and the override replaces the base value for that project.
 
-Phase 10 does not need one: the three properties it governs — the exposed-schema
-list, public sign-up, and the e-mail provider — have the same correct value in
-both places. The first real case will be `auth.site_url` when a web client is
-deployed and the hosted origin stops being `localhost`.
+None is declared today. The properties this repository governs — the
+exposed-schema list, public sign-up, and the e-mail provider — have the same
+correct value in both places. `auth.site_url` and the redirect allow-list now
+do differ (the hosted ones are the Vercel origin), and they were set on the
+hosted project directly: `config push` leaves them alone because `config.toml`
+does not declare them, but nothing in the repository would restore them. Moving
+them into a `[remotes.pilot]` block is worth doing at the next `config push`.
 
 **An override is applied on top of the base, not instead of it.** A base
 declaration still reaches the hosted project unless the remote block overrides
@@ -582,7 +572,7 @@ migrations.
 `app_private` have no route. The hosted project's "Exposed schemas" must match,
 and it is a dashboard value that can drift from the repository, so **the CI suite
 asserts it over HTTP** rather than trusting it: a request for a canonical table
-must 404. See
+must be refused. See
 [Cloud & Multi-User Architecture](CLOUD_MULTIUSER_ARCHITECTURE.md) §7 and §20.
 
 **The dump set before every push is not optional, and it is a set rather than a
@@ -620,7 +610,47 @@ The schema's authority is the migration files in this repository, not
 demonstrated it — see
 [Cloud & Multi-User Architecture](CLOUD_MULTIUSER_ARCHITECTURE.md) §16-B.
 
-### 2. The client — Tauri desktop builds
+### 2. The client — the web build on Vercel
+
+This is how the client is delivered today.
+
+| Setting | Value |
+| --- | --- |
+| Build command | `npm run build` — also fails if secret key material reaches the bundle |
+| Output directory | `dist` |
+| Environment variables | `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` of the hosted project. **Never** a secret key |
+| Response headers | `vercel.json` in this repository |
+
+Routes live in the URL fragment (`#/products`), so no rewrite rule is needed.
+
+`vercel.json` sets a Content-Security-Policy that allows scripts from this
+origin only and connections to `*.supabase.co` only, and forbids framing the
+application. It matters because the session token is kept in `localStorage`: an
+injected script could read it. **If the Supabase project ever moves to a custom
+domain, add that origin to `connect-src`** or every request will be blocked.
+
+Order: apply migrations first when a release needs them, then deploy the client.
+Afterwards:
+
+```bash
+curl -sI https://landedcompare.vercel.app | grep -i content-security-policy
+```
+
+then sign in once and open a list.
+
+**A push to `main` deploys nothing.** The Vercel project `landedcompare` is not
+connected to a Git repository (confirmed in its Settings → Git page,
+2026-12-30); the last production deployment is from 26 September 2026. A release
+is therefore a separate, manual step. If a repository is ever connected there,
+every push to `main` goes live at once — require the CI checks to pass first.
+
+The project is on Vercel's **Hobby** plan, which Vercel limits to personal,
+non-commercial use. Check that before the company relies on the application
+daily.
+
+### 3. The client — Tauri desktop builds (planned, Phase 22)
+
+Not started. The design is:
 
 ```text
 npm run build            (one Vite production build)
@@ -654,10 +684,11 @@ that has drifted.
 
 ## Cost
 
-**$0/month.** One Supabase Free project, no domain, no paid hosting, no email
-provider, no paid plan. Marked **OPTIONAL FUTURE**, none required: Supabase Pro
+**$0/month.** One Supabase Free project, static hosting on Vercel and a
+custom SMTP provider for invitations; no domain and no paid plan required. Vercel is on
+its Hobby plan; the SMTP account's plan is not recorded here. Marked **OPTIONAL FUTURE**, none required: Supabase Pro
 (removes inactivity pausing, adds automatic backups and point-in-time recovery), a
-custom domain, and a static host for a web client.
+custom domain.
 
 ## What has to be true on each machine
 
@@ -667,7 +698,7 @@ custom domain, and a static host for a web client.
 - **Someone has to resume a paused project.** A Free-plan project pauses after
   about a week of inactivity. The application reports this honestly and tells
   administrators — and only administrators — what to do about it.
-- **Someone has to run the weekly dump set** — four commands, not one — and store
+- **Someone has to run the weekly dump set** — three commands, not one — and store
   the artefacts off the machine. That is the infrastructure backup; the in-app
   organisation export is a different thing and does not replace it, in either
   direction.

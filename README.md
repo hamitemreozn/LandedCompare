@@ -7,25 +7,27 @@ the water?"* — built around an audited, deterministic landed-cost engine and a
 append-only inventory movement ledger, shared by the handful of people in one
 company who need to see the same numbers.
 
-**Status.** Phases 10, 11 and 12 and the Audit A remediation are implemented
-and deployed. Phase 12 remains uncommitted and is under final release review.
+**Status — this section is the one authoritative place for it.** Phases 0–12,
+12.6 (design system) and 12.7 (application shell) are implemented, committed
+and live; the Audit A verdict is PASS. The application manages products,
+suppliers, customers, customer statuses and the company's users. **Quotation
+comparison is not usable yet:** the engine is complete and tested, its screens
+are Phases 13–15. Next is Phase 13.
 
-**Current deployment state (authoritative).** Local and hosted migration
-histories match at **13/13**, with no pending or hosted-only migration;
-`20260925120000_phase12_organization_administration.sql` is deployed. Vercel
-production serves the current frontend at `https://landedcompare.vercel.app`.
-The corrected, invitation-based `admin-provision-user` is the only deployed
-Edge Function; `admin-reset-password` and the legacy password-reset RPCs are
-absent. The production Site URL and redirect configuration are correct, and
-custom SMTP is enabled and operational.
+**Deployment.** Vercel serves the frontend at
+`https://landedcompare.vercel.app`; one Supabase Free project holds the data,
+with all **13** migrations applied and `admin-provision-user` as its only Edge
+Function. Site URL, redirects and custom SMTP are configured, and real users
+have been onboarded by e-mail invitation. The security advisor's one accepted
+warning is `auth_leaked_password_protection`, unavailable on the Free plan.
 
-Final validation passes with 92 unit-test files / 1,329 tests, 9 database-test
-files / 256 assertions, 17 behavioural-security files / 141 tests, and 18/18
-hosted checks. The repository security-advisor release gate passes; the raw
-advisor retains exactly the accepted Supabase Free-plan warning
-`auth_leaked_password_protection`. The final NO_MEMBERSHIP sign-out, Customer
-Status list-order wording and result-count alignment are deployed and were
-manually accepted in production.
+**Two limits to know before entering real data.** The company backup can be
+downloaded but **not restored yet** (Phase 21), and the Free plan makes no
+automatic backups, so the weekly dump set in
+[Deployment](docs/DEPLOYMENT.md) is the only full recovery path.
+
+Current test totals are in [Testing](docs/TESTING.md), "Current totals". CI
+runs every suite on each pull request and on `main`.
 
 The running client
 boots through Supabase Auth, resolves live organisation membership, and reads
@@ -37,8 +39,8 @@ fallback or write queue.
 
 *Historical, at the Phase 11 deployment:* local and remote history matched
 11/11, the hosted advisor WARN gate was clean and the anonymous HTTP posture
-verification passed 18/18. No real pilot account, organisation or business
-data has been created.
+verification passed 18/18. At that point no real pilot account, organisation
+or business data existed yet.
 
 **Audit A remediation, passes 1 and 2** (see
 [Cloud & Multi-User Architecture](docs/CLOUD_MULTIUSER_ARCHITECTURE.md) §30):
@@ -229,6 +231,8 @@ Each topic has exactly one canonical document.
   landed-cost engine
 - [Architecture](docs/ARCHITECTURE.md) — module boundaries and layering
 - [Implementation Plan](docs/IMPLEMENTATION_PLAN.md) — phase-by-phase build order
+- [Design System](docs/DESIGN_SYSTEM.md) — brand assets, tokens, primitives, the
+  application shell
 - [Testing](docs/TESTING.md)
 - [Roadmap](docs/ROADMAP.md) — post-MVP candidates
 - [Deployment](docs/DEPLOYMENT.md)

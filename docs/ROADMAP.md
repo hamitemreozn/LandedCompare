@@ -1,7 +1,6 @@
 # Roadmap
 
-This file covers the **post-MVP horizon** only — candidates for after the local
-pilot.
+This file covers the **post-MVP horizon** only — candidates for after the pilot.
 
 - What is in the pilot MVP, and what is explicitly out → [Product Scope](PRODUCT_SCOPE.md)
 - The phase-by-phase build order with difficulty ratings → [Implementation Plan](IMPLEMENTATION_PLAN.md)
@@ -67,8 +66,9 @@ not a wishlist. Each carries the reason it is *not* in the MVP.
   visually distinguishable from live data, and never a write target. The MVP has
   none on purpose: a cache reintroduces the question *"is this current?"* that the
   server-authoritative model exists to remove.
-- **Custom SMTP**, enabling real email invitations and self-service password
-  reset. Changes the *delivery* of an invitation, not the model.
+- **Self-service password reset.** Custom SMTP and e-mail invitations are live
+  since Phase 12; a forgotten password still goes through the operator
+  ([Deployment](DEPLOYMENT.md)).
 - **Finer-grained roles** — `PURCHASING`, `WAREHOUSE`, `READ_ONLY`. One migration
   extending an enum plus new policy predicates; no structural change. Worth doing
   when someone is genuinely given access they should not have, and not before.

@@ -67,6 +67,12 @@ const en: TranslationResource = {
         'The browser did not grant durable storage for this data. If the disk fills up, the browser may discard it.',
     },
   },
+  crash: {
+    title: 'The application stopped unexpectedly',
+    body: 'This is a fault in the software. Your saved data is safe on the server. Changes you had not saved may be lost.',
+    reload: 'Reload the application',
+    screen: 'This screen cannot be shown because of an unexpected error. Your saved data is safe on the server.',
+  },
   dataError: {
     environmentUnsupported: 'This browser does not support the local database.',
     databaseOpenFailed: 'The local database could not be opened.',
@@ -127,6 +133,7 @@ const en: TranslationResource = {
       'Choose the password you will use to sign in. Only you will know it.',
     newPasswordLabel: 'New password',
     changePassword: 'Save password',
+    passwordRefused: 'This password was not accepted. Try one that is longer or harder to guess.',
     passwordForAccount: 'Account: {{email}}',
     notMyAccount: 'This is not my account — sign out',
   },
