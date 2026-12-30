@@ -29,6 +29,7 @@ import type { SupportedLocale } from '../../i18n'
 import { Icons } from '../../ui/icons'
 import { AccountMenu } from './AccountMenu'
 import { Breadcrumbs } from './Breadcrumbs'
+import { labelKeyForRoute } from './navigation'
 
 export function Topbar({
   route,
@@ -42,6 +43,8 @@ export function Topbar({
   onSignOut,
   onSwitchOrganization,
   canSwitchOrganization,
+  helpOpen,
+  onToggleHelp,
 }: {
   readonly route: RouteId
   readonly onOpenMobileNav: () => void
@@ -54,6 +57,8 @@ export function Topbar({
   readonly onSignOut: () => Promise<void>
   readonly onSwitchOrganization?: () => void
   readonly canSwitchOrganization: boolean
+  readonly helpOpen: boolean
+  readonly onToggleHelp: () => void
 }) {
   const { t } = useTranslation()
   return (
@@ -74,6 +79,11 @@ export function Topbar({
           </button>
           <Breadcrumbs route={route} />
         </div>
+        <button type="button" className="topbar__help" aria-expanded={helpOpen} aria-controls={helpOpen ? 'help-panel' : undefined} onClick={onToggleHelp}>
+          <Icons.help size={18} strokeWidth={1.75} aria-hidden="true" />
+          <span className="topbar__help-label">{t('guide.help.open')}</span>
+          <span className="visually-hidden">: {t(labelKeyForRoute(route))}</span>
+        </button>
         <AccountMenu
           organizationName={organizationName}
           userDisplayName={userDisplayName}

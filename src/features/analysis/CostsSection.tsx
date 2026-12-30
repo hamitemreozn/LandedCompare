@@ -1,9 +1,10 @@
 /** Per-supplier costs, discounts and surcharges, and the manual exchange rates. */
+import { Fragment, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { COST_CATEGORIES, COST_KINDS } from '../../calculation/AdditionalCost'
 import { ALLOCATION_METHODS } from '../../calculation/Allocation'
 import { EmptyState } from '../../ui/Feedback'
-import { TextField } from '../../ui/Field'
+import { SelectField, TextField } from '../../ui/Field'
 import { currencyOptions } from '../shared/currencies'
 import { CellInput, CellSelect } from '../shared/DocumentParts'
 import { allowedBases, currenciesToConvert, emptyCost, errorPath, type CostDraft } from './projectDraft'
@@ -20,6 +21,7 @@ const FLAGS: Record<Treatment, Pick<CostDraft, 'includeInComparison' | 'alreadyI
 
 export function CostsSection({ draft, change, references, errorAt, locale }: SectionProps) {
   const { t } = useTranslation()
+  const [opened, setOpened] = useState<readonly string[]>([])
   const nameOf = (id: string) => references.suppliers.find((supplier) => supplier.id === id)?.displayName ?? id
   const setCosts = (supplierId: string, update: (costs: readonly CostDraft[]) => readonly CostDraft[]) =>
     change((current) => ({ ...current, offers: current.offers.map((offer) => (offer.supplierId === supplierId ? { ...offer, costs: update(offer.costs) } : offer)) }))
@@ -46,18 +48,19 @@ export function CostsSection({ draft, change, references, errorAt, locale }: Sec
                 onClick={() => setCosts(offer.supplierId, (costs) => [...costs, emptyCost(offer.currency)])}>{t('analysis.cost.add')}</button>
             </div>
             {offer.costs.length === 0 ? <p className="card__body text-sm text-muted">{t('analysis.cost.none')}</p> : (
-              <div className="table-wrap"><table className="table table--entry">
+              <div className="table-wrap"><table className="table table--entry table--costs">
                 <caption className="visually-hidden">{nameOf(offer.supplierId)}: {t('analysis.cost.title')}</caption>
                 <thead><tr>
                   <th scope="col">{t('analysis.cost.kind')}</th><th scope="col">{t('analysis.cost.category')}</th><th scope="col">{t('analysis.cost.basis')}</th>
                   <th scope="col">{t('analysis.cost.amount')} / {t('analysis.cost.rate')}</th><th scope="col">{t('analysis.cost.treatment')}</th>
-                  <th scope="col">{t('analysis.cost.allocation')}</th><th scope="col">{t('analysis.cost.label')}</th><th scope="col">{t('common.actions')}</th>
+                  <th scope="col">{t('common.actions')}</th>
                 </tr></thead>
                 <tbody>{offer.costs.map((cost, index) => {
                   const row = t('analysis.cost.row', { supplier: nameOf(offer.supplierId), number: index + 1 })
                   const set = (patch: Partial<CostDraft>) => update(offer.supplierId, cost.id, patch)
+                  const more = opened.includes(cost.id) || cost.label.trim() !== '' || cost.allocationMethod !== emptyCost(offer.currency).allocationMethod
                   return (
-                    <tr key={cost.id}>
+                    <Fragment key={cost.id}><tr>
                       <td><CellSelect label={`${row}: ${t('analysis.cost.kind')}`} value={cost.kind} options={choices(COST_KINDS, 'kinds')} onChange={(kind) => set({ kind: kind as CostDraft['kind'] })} /></td>
                       <td><CellSelect label={`${row}: ${t('analysis.cost.category')}`} value={cost.category} options={choices(COST_CATEGORIES, 'categories')} onChange={(category) => set({ category: category as CostDraft['category'] })} /></td>
                       <td><CellSelect label={`${row}: ${t('analysis.cost.basis')}`} value={cost.basis} options={choices(['FIXED', 'PERCENTAGE'], 'basisKinds')} onChange={(basis) => set({ basis: basis as CostDraft['basis'] })} /></td>
@@ -74,11 +77,17 @@ export function CostsSection({ draft, change, references, errorAt, locale }: Sec
                         </>
                       )}</div></td>
                       <td><CellSelect label={`${row}: ${t('analysis.cost.treatment')}`} value={treatmentOf(cost)} options={choices(['ADDED', 'INCLUDED', 'IGNORED'], 'treatments')} onChange={(value) => set(FLAGS[value as Treatment])} /></td>
-                      <td><CellSelect label={`${row}: ${t('analysis.cost.allocation')}`} value={cost.allocationMethod} options={choices(ALLOCATION_METHODS, 'allocations')} onChange={(value) => set({ allocationMethod: value as CostDraft['allocationMethod'] })} /></td>
-                      <td><CellInput label={`${row}: ${t('analysis.cost.label')}`} value={cost.label} onChange={(label) => set({ label })} /></td>
-                      <td><button type="button" className="button button--small button--ghost" aria-label={`${row}: ${t('analysis.cost.remove')}`}
-                        onClick={() => setCosts(offer.supplierId, (costs) => costs.filter((candidate) => candidate.id !== cost.id))}>{t('analysis.cost.remove')}</button></td>
+                      <td><div className="table__actions">
+                        {more ? null : <button type="button" className="button button--small button--ghost" aria-label={`${row}: ${t('analysis.cost.more')}`} onClick={() => setOpened((ids) => [...ids, cost.id])}>{t('analysis.cost.more')}</button>}
+                        <button type="button" className="button button--small button--ghost" aria-label={`${row}: ${t('analysis.cost.remove')}`}
+                        onClick={() => setCosts(offer.supplierId, (costs) => costs.filter((candidate) => candidate.id !== cost.id))}>{t('common.remove')}</button></div></td>
                     </tr>
+                    {more ? (
+                      <tr className="table__detail"><td colSpan={6}><div className="form-grid" role="group" aria-label={row}>
+                        <SelectField label={t('analysis.cost.allocation')} hint={t('analysis.cost.allocationHint')} value={cost.allocationMethod} options={choices(ALLOCATION_METHODS, 'allocations')} onChange={(value) => set({ allocationMethod: value as CostDraft['allocationMethod'] })} />
+                        <TextField label={t('analysis.cost.label')} value={cost.label} onChange={(label) => set({ label })} />
+                      </div></td></tr>
+                    ) : null}</Fragment>
                   )
                 })}</tbody>
               </table></div>

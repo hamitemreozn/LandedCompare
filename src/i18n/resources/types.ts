@@ -1,4 +1,5 @@
 import type { AnalysisText } from './analysis'
+import type { GuideText } from './guide'
 import type { OperationsText } from './operations'
 import type { RecoveryText } from './recovery'
 
@@ -15,6 +16,7 @@ export interface TranslationResource {
     readonly cancel: string
     readonly delete: string
     readonly edit: string
+    readonly remove: string
     readonly add: string
     readonly continue: string
     readonly back: string
@@ -234,6 +236,8 @@ export interface TranslationResource {
       readonly title: string
       readonly name: string
       readonly id: string
+      readonly data: string
+      readonly dataWhere: string
       readonly yourRole: string
       readonly yourAccess: string
       readonly companies: string
@@ -288,11 +292,6 @@ export interface TranslationResource {
   }
   readonly dashboard: {
     readonly title: string
-    readonly subtitle: string
-    readonly products: string
-    readonly suppliers: string
-    readonly customers: string
-    readonly activeOfTotal: string
     readonly localData: string
     readonly database: string
     readonly schemaVersion: string
@@ -306,16 +305,6 @@ export interface TranslationResource {
     readonly snapshotTakenToday: string
     readonly snapshotAlreadyToday: string
     readonly snapshotUnavailable: string
-    readonly recentlyUpdated: string
-    readonly recordType: string
-    readonly recordName: string
-    readonly nothingYet: string
-    readonly nothingYetHint: string
-    readonly cloudData: string
-    readonly organization: string
-    readonly role: string
-    readonly source: string
-    readonly cloudAuthoritative: string
   }
   readonly list: {
     readonly searchPlaceholder: string
@@ -349,7 +338,6 @@ export interface TranslationResource {
     readonly saveFailed: string
     readonly reloadRecord: string
     readonly newRecord: string
-    readonly editRecord: string
     readonly createdAt: string
     readonly updatedAt: string
   }
@@ -433,6 +421,7 @@ export interface TranslationResource {
   readonly analysis: AnalysisText
   readonly operations: OperationsText
   readonly recovery: RecoveryText
+  readonly guide: GuideText
   readonly quote: {
     readonly quote: string
     readonly currency: string

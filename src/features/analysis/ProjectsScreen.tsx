@@ -1,7 +1,7 @@
 /** The project list, and creation. One project is edited at `#/analysis/<id>`. */
 import { useCallback, useMemo, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { hrefFor } from '../../app/routes'
+import { hrefFor, hrefForNew } from '../../app/routes'
 import { useAppRuntime } from '../../app/runtime'
 import { navigateTo } from '../../app/useRoute'
 import type { DataGateway, ProjectSummary } from '../../cloud'
@@ -10,12 +10,14 @@ import { formatInstant } from '../../i18n/format'
 import { ConfirmDialog } from '../../ui/ConfirmDialog'
 import { EmptyState, StatusBadge } from '../../ui/Feedback'
 import { SelectField, TextAreaField, TextField } from '../../ui/Field'
+import { KeepDraft } from '../shared/KeepDraft'
 import { currencyOptions } from '../shared/currencies'
 import { FailureBanner, LoadingCard } from '../shared/DocumentParts'
 import { compareText, compareUpdatedAtDescending, optionalText } from '../shared/masterData'
 import { ListToolbar, PageHeading, ResultCount } from '../shared/MasterDataPage'
 import { useMasterDataList, type SortComparator } from '../shared/useMasterDataList'
 import { newId } from './projectDraft'
+import { openRow } from '../shared/openRow'
 
 const SORTS: Readonly<Record<string, SortComparator<ProjectSummary>>> = {
   updated: compareUpdatedAtDescending,
@@ -24,10 +26,9 @@ const SORTS: Readonly<Record<string, SortComparator<ProjectSummary>>> = {
 const loadProjects = (gateway: DataGateway, organizationId: string) => gateway.projects.list(organizationId)
 const searchFields = (project: ProjectSummary) => [project.name, project.note, project.baseCurrency]
 
-export function ProjectsScreen({ locale }: { readonly locale: SupportedLocale }) {
+export function ProjectsScreen({ locale, creating }: { readonly locale: SupportedLocale; readonly creating: boolean }) {
   const { t } = useTranslation()
   const { gateway, organization, organizationLocked } = useAppRuntime()
-  const [creating, setCreating] = useState(false)
   const [pending, setPending] = useState<ProjectSummary>()
   const [failure, setFailure] = useState<unknown>()
   const [busy, setBusy] = useState(false)
@@ -53,13 +54,13 @@ export function ProjectsScreen({ locale }: { readonly locale: SupportedLocale })
   }
 
   const newButton = (
-    <button type="button" className="button button--primary" disabled={organizationLocked} onClick={() => setCreating(true)}>{t('analysis.newProject')}</button>
+    <button type="button" className="button button--primary" disabled={organizationLocked} onClick={() => navigateTo(hrefForNew('analysis'))}>{t('analysis.newProject')}</button>
   )
   if (creating) {
     return (
       <div className="page">
-        <PageHeading title={t('analysis.title')} subtitle={t('analysis.subtitle')} />
-        <NewProjectForm locale={locale} onCancel={() => setCreating(false)} />
+        <PageHeading title={t('analysis.newProject')} back={{ href: hrefFor('analysis'), label: t('analysis.backToList') }} />
+        <NewProjectForm locale={locale} onCancel={() => navigateTo(hrefFor('analysis'))} />
       </div>
     )
   }
@@ -72,14 +73,14 @@ export function ProjectsScreen({ locale }: { readonly locale: SupportedLocale })
       {list.status === 'LOADING' ? <LoadingCard /> : list.status === 'READY' && list.all.length === 0 ? (
         <div className="card"><EmptyState title={t('analysis.emptyTitle')} body={t('analysis.emptyBody')} action={newButton} /></div>
       ) : list.all.length === 0 ? null : (
-        <section className="card">
+        <section className="card card--plain">
           <ListToolbar
             search={list.search} onSearchChange={list.setSearch} filter={list.filter} onFilterChange={list.setFilter}
             sort={list.sort} onSortChange={list.setSort} sortOptions={sortOptions} searchLabel={t('common.search')}
           />
           {list.visible.length === 0 ? <EmptyState title={t('list.noResults')} body={t('list.noResultsHint')} /> : (
             <>
-              <div className="table-wrap"><table className="table">
+              <div className="table-wrap"><table className="table table--rows" onClick={openRow}>
                 <caption className="visually-hidden">{t('analysis.title')}</caption>
                 <thead><tr>
                   <th scope="col">{t('analysis.name')}</th><th scope="col">{t('analysis.contents')}</th><th scope="col">{t('analysis.baseCurrency')}</th>
@@ -147,7 +148,7 @@ function NewProjectForm({ locale, onCancel }: { readonly locale: SupportedLocale
 
   return (
     <form className="card" noValidate onSubmit={(event) => void submit(event)}>
-      <div className="card__header"><h2 className="card__title">{t('analysis.newProject')}</h2></div>
+      <KeepDraft draft={[name, baseCurrency, note]} />
       <div className="card__body">
         <FailureBanner failure={failure} title={t('form.saveFailed')} />
         <div className="form-grid">

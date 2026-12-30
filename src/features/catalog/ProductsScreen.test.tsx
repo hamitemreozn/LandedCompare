@@ -198,7 +198,7 @@ describe('deactivating a product', () => {
     const dialog = screen.getByRole('dialog')
     expect(within(dialog).getByText(/Pasife alınacak/)).toBeInTheDocument()
     expect(
-      within(dialog).getByText('Bu bir silme işlemi değildir. Ana veri kayıtları silinmez.'),
+      within(dialog).getByText('Bu bir silme işlemi değildir. Kayıt ve geçmişi korunur.'),
     ).toBeInTheDocument()
   })
 
@@ -661,7 +661,7 @@ describe('the same form in English', () => {
 
     expect(
       screen.getByText(
-        'Stock quantity is never typed onto a product record. Once warehouse receipts and dispatches begin, stock is calculated automatically.',
+        'Stock quantity is not written on the product. It is calculated from what comes in and goes out on the stock page.',
       ),
     ).toBeInTheDocument()
   })
@@ -689,7 +689,7 @@ describe('persistence', () => {
     expect(screen.queryByLabelText(/Stok Miktarı|Stock Quantity/)).not.toBeInTheDocument()
     expect(
       screen.getByText(
-        'Stok miktarı ürün kartına elle yazılmaz. Depo giriş ve çıkışları başladığında stok otomatik hesaplanacaktır.',
+        'Stok miktarı ürün kartına yazılmaz. Stok sayfasındaki giriş ve çıkışlardan hesaplanır.',
       ),
     ).toBeInTheDocument()
   })

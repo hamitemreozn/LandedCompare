@@ -53,7 +53,7 @@ function Application({ options }: { readonly options?: ApplicationBootOptions })
     state, retry, signIn, signOut, changePassword, migrate, retireLocal, selectOrganization, switchOrganization,
     acceptInvitation, declineInvitation,
   } = useApplicationBoot(options)
-  const { route, recordId } = useRoute()
+  const { route, recordId, creating = false } = useRoute()
 
   useEffect(() => {
     document.documentElement.lang = i18n.language
@@ -123,9 +123,10 @@ function Application({ options }: { readonly options?: ApplicationBootOptions })
         onSignOut={signOut}
         onSwitchOrganization={state.runtime.choices.length > 1 ? switchOrganization : undefined}
       >
-        {/* Keyed by location: a broken screen leaves the navigation usable, and going elsewhere clears it. */}
+        {/* A broken screen leaves the navigation usable, and going elsewhere clears it. */}
         <ErrorBoundary
-          key={`${route}/${recordId ?? ''}`}
+          key={route}
+          resetKey={creating ? 'new' : recordId}
           fallback={(retryScreen) => (
             <Banner tone="danger" label={t('common.error')} actions={
               <button type="button" className="button button--small" onClick={retryScreen}>{t('common.retry')}</button>
@@ -133,25 +134,25 @@ function Application({ options }: { readonly options?: ApplicationBootOptions })
           )}
         >
           {route === 'analysis' ? (
-            recordId === undefined ? <ProjectsScreen locale={locale} /> : <ProjectEditor projectId={recordId} locale={locale} />
+            recordId === undefined ? <ProjectsScreen locale={locale} creating={creating} /> : <ProjectEditor key={recordId} projectId={recordId} locale={locale} />
           ) : route === 'purchases' ? (
-            recordId === undefined ? <PurchaseOrdersScreen locale={locale} /> : <PurchaseOrderScreen orderId={recordId} locale={locale} />
+            recordId === undefined ? <PurchaseOrdersScreen locale={locale} creating={creating} /> : <PurchaseOrderScreen key={recordId} orderId={recordId} locale={locale} />
           ) : route === 'inbound' ? (
-            recordId === undefined ? <InboundScreen locale={locale} /> : <InboundShipmentScreen shipmentId={recordId} locale={locale} />
+            recordId === undefined ? <InboundScreen locale={locale} creating={creating} /> : <InboundShipmentScreen key={recordId} shipmentId={recordId} locale={locale} />
           ) : route === 'inventory' ? (
-            recordId === undefined ? <StockScreen locale={locale} /> : <ProductStockScreen productId={recordId} locale={locale} />
+            recordId === undefined ? <StockScreen locale={locale} /> : <ProductStockScreen key={recordId} productId={recordId} locale={locale} />
           ) : route === 'reservations' ? (
-            <ReservationsScreen locale={locale} />
+            <ReservationsScreen locale={locale} creating={creating} recordId={recordId} />
           ) : route === 'outbound' ? (
-            recordId === undefined ? <OutboundScreen locale={locale} /> : <OutboundShipmentScreen shipmentId={recordId} locale={locale} />
+            recordId === undefined ? <OutboundScreen locale={locale} creating={creating} /> : <OutboundShipmentScreen key={recordId} shipmentId={recordId} locale={locale} />
           ) : route === 'products' ? (
-            <ProductsScreen locale={locale} />
+            <ProductsScreen locale={locale} recordId={recordId} creating={creating} />
           ) : route === 'suppliers' ? (
-            <SuppliersScreen locale={locale} />
+            <SuppliersScreen locale={locale} recordId={recordId} creating={creating} />
           ) : route === 'customers' ? (
-            <CustomersScreen locale={locale} />
+            <CustomersScreen locale={locale} recordId={recordId} creating={creating} />
           ) : route === 'customer-statuses' ? (
-            <CustomerStatusesScreen locale={locale} />
+            <CustomerStatusesScreen locale={locale} recordId={recordId} creating={creating} />
           ) : route === 'organization' ? (
             <OrganizationScreen locale={locale} />
           ) : (

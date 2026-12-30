@@ -1,7 +1,7 @@
 /** Every product's position. The incoming breakdown sits inside "on order" and is labelled so, never as another total. */
 import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { hrefFor } from '../../app/routes'
+import { hrefFor, hrefForNew } from '../../app/routes'
 import { useAppRuntime } from '../../app/runtime'
 import type { StockPosition } from '../../cloud'
 import type { SupportedLocale } from '../../i18n'
@@ -11,6 +11,8 @@ import { FailureBanner } from '../shared/DocumentParts'
 import { formatExact } from '../shared/exactFormat'
 import { compareText } from '../shared/masterData'
 import { unitLabel } from '../shared/units'
+import { Split } from './Split'
+import { shelfParts } from './splitParts'
 import { today, useLoaded } from '../shared/useDocuments'
 
 export function StockScreen({ locale }: { readonly locale: SupportedLocale }) {
@@ -48,8 +50,8 @@ export function StockScreen({ locale }: { readonly locale: SupportedLocale }) {
   return (
     <DocumentList<StockPosition>
       title={t('operations.stock.title')} subtitle={t('operations.stock.subtitle')} emptyTitle={t('operations.stock.title')} emptyBody={t('operations.stock.empty')} list={list} locale={locale}
-      notice={<><FailureBanner failure={failure} /><p className="text-sm text-muted">{t('operations.stock.explain')}</p></>}
-      action={list.data === undefined || list.data.length === 0 ? <a className="button" href={hrefFor('products')}>{t('nav.products')}</a> : (
+      notice={<FailureBanner failure={failure} />}
+      action={list.data === undefined || list.data.length === 0 ? <a className="button button--primary" href={hrefForNew('products')}>{t('product.newProduct')}</a> : (
         <div className="row">
           <button type="button" className="button" onClick={exportStock}>{t('operations.stock.exportStock')}</button>
           <button type="button" className="button" onClick={() => void exportMovements()}>{t('operations.stock.exportMovements')}</button>
@@ -60,7 +62,7 @@ export function StockScreen({ locale }: { readonly locale: SupportedLocale }) {
         { header: t('operations.common.product'), cell: (row) => <><a className="table__primary" href={hrefFor('inventory', row.id)}>{row.name}</a><span className="table__secondary">{row.sku} · {unitLabel(row.stockUnit, t)}</span></> },
         { header: t('operations.stock.physical'), numeric: true, cell: (row) => amount(row.physical) },
         { header: t('operations.stock.reserved'), numeric: true, cell: (row) => amount(row.reserved) },
-        { header: t('operations.stock.available'), numeric: true, cell: (row) => <strong className={row.available.startsWith('-') ? 'text-danger' : undefined}>{formatExact(row.available, locale)}</strong> },
+        { header: t('operations.stock.available'), numeric: true, cell: (row) => <><strong className={row.available.startsWith('-') ? 'text-danger' : undefined}>{formatExact(row.available, locale)}</strong><Split thin parts={shelfParts(row)} /></> },
         { header: t('operations.stock.onOrder'), numeric: true, cell: (row) => amount(row.onOrder) },
         { header: t('operations.stock.whereIncoming'), cell: (row) => <IncomingParts row={row} locale={locale} /> },
       ]}

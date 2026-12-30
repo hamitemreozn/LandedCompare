@@ -7,7 +7,7 @@ the record of the phase it appears under.
 
 | Suite | Command | Result |
 | --- | --- | --- |
-| Unit and component | `npm run test` | 110 files, 1,501 tests |
+| Unit and component | `npm run test` | 114 files, 1,593 tests |
 | pgTAP | `npm run db:test` | 13 files, 468 assertions |
 | HTTP security | `npm run test:security` | 21 files, 161 tests |
 | Hosted posture | `npm run verify:hosted` | 18 checks |

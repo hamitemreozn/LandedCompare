@@ -18,15 +18,21 @@ export interface NavItem {
 }
 
 export interface NavGroup {
-  readonly headingKey: string
+  readonly id: string
+  /** Absent for the home screen, which stands on its own above the groups. */
+  readonly headingKey?: string
+  /** The items follow one another the way goods do, and are drawn as one line. */
+  readonly route?: boolean
   readonly items: readonly NavItem[]
 }
 
 export const NAV_GROUPS: readonly NavGroup[] = [
+  { id: 'home', items: [{ id: 'dashboard', labelKey: 'nav.dashboard', icon: Icons.dashboard, href: hrefFor('dashboard') }] },
   {
+    id: 'operations',
     headingKey: 'nav.operations',
+    route: true,
     items: [
-      { id: 'dashboard', labelKey: 'nav.dashboard', icon: Icons.dashboard, href: hrefFor('dashboard') },
       { id: 'analysis', labelKey: 'nav.quoteAnalysis', icon: Icons.quotes, href: hrefFor('analysis') },
       { id: 'purchases', labelKey: 'nav.purchases', icon: Icons.purchasing, href: hrefFor('purchases') },
       { id: 'inbound', labelKey: 'nav.inbound', icon: Icons.inbound, href: hrefFor('inbound') },
@@ -36,6 +42,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
     ],
   },
   {
+    id: 'masterData',
     headingKey: 'nav.masterData',
     items: [
       { id: 'products', labelKey: 'nav.products', icon: Icons.products, href: hrefFor('products') },
@@ -50,6 +57,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
     ],
   },
   {
+    id: 'administration',
     headingKey: 'nav.administration',
     items: [
       { id: 'organization', labelKey: 'nav.organization', icon: Icons.organization, href: hrefFor('organization') },

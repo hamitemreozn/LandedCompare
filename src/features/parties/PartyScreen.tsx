@@ -15,14 +15,18 @@
 
 import { useMemo, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { hrefFor, hrefForNew } from '../../app/routes'
 import { useAppRuntime } from '../../app/runtime'
+import { navigateTo } from '../../app/useRoute'
 import type { DataGateway } from '../../cloud'
 import type { SupportedLocale } from '../../i18n'
 import { ConfirmDialog } from '../../ui/ConfirmDialog'
 import { Banner, EmptyState, StatusBadge } from '../../ui/Feedback'
+import { LoadingCard, MissingRecord } from '../shared/DocumentParts'
 import { compareText, compareUpdatedAtDescending } from '../shared/masterData'
 import { ListToolbar, PageHeading, ResultCount, type SortOption } from '../shared/MasterDataPage'
 import { errorCodeOf, useDataErrorMessage } from '../shared/useDataErrorMessage'
+import { openRow } from '../shared/openRow'
 import {
   useMasterDataList,
   type MasterDataRecord,
@@ -36,6 +40,10 @@ export interface PartyRecordShape extends MasterDataRecord {
 
 export interface PartyScreenProps<T extends PartyRecordShape> {
   readonly locale: SupportedLocale
+  readonly route: 'suppliers' | 'customers'
+  /** The record whose form is open. */
+  readonly recordId?: string
+  readonly creating: boolean
   readonly title: string
   readonly subtitle: string
   readonly newLabel: string
@@ -69,14 +77,12 @@ export interface PartyScreenProps<T extends PartyRecordShape> {
   }) => ReactNode
 }
 
-type View<T> = { mode: 'LIST' } | { mode: 'CREATE' } | { mode: 'EDIT'; record: T }
-
 export function PartyScreen<T extends PartyRecordShape>(props: PartyScreenProps<T>) {
   const { t } = useTranslation()
   const { gateway, organization, organizationLocked } = useAppRuntime()
   const describeError = useDataErrorMessage()
+  const ROUTE = props.route
 
-  const [view, setView] = useState<View<T>>({ mode: 'LIST' })
   const [pending, setPending] = useState<T | undefined>(undefined)
   const [actionError, setActionError] = useState<unknown>(undefined)
   const [busy, setBusy] = useState(false)
@@ -123,15 +129,19 @@ export function PartyScreen<T extends PartyRecordShape>(props: PartyScreenProps<
     }
   }
 
-  if (view.mode !== 'LIST') {
+  const existing = props.recordId === undefined ? undefined : list.all.find((record) => record.id === props.recordId)
+  if (props.recordId !== undefined && existing === undefined) {
+    return <MissingRecord title={props.title} href={hrefFor(ROUTE)} loading={list.status === 'LOADING'} failure={list.loadError} onRetry={() => void list.reload()} />
+  }
+  if (props.creating || existing !== undefined) {
     return (
       <div className="page">
-        <PageHeading title={props.title} subtitle={props.subtitle} />
+        <PageHeading title={existing?.displayName ?? props.newLabel} back={{ href: hrefFor(ROUTE), label: t('operations.common.backToList') }} />
         {props.renderForm({
-          existing: view.mode === 'EDIT' ? view.record : undefined,
-          onCancel: () => setView({ mode: 'LIST' }),
+          existing,
+          onCancel: () => navigateTo(hrefFor(ROUTE)),
           onSaved: () => {
-            setView({ mode: 'LIST' })
+            navigateTo(hrefFor(ROUTE))
             void list.reload()
           },
         })}
@@ -146,7 +156,7 @@ export function PartyScreen<T extends PartyRecordShape>(props: PartyScreenProps<
     <button
       type="button"
       className="button button--primary"
-      onClick={() => setView({ mode: 'CREATE' })}
+      onClick={() => navigateTo(hrefForNew(ROUTE))}
       disabled={organizationLocked}
     >
       {props.newLabel}
@@ -189,15 +199,13 @@ export function PartyScreen<T extends PartyRecordShape>(props: PartyScreenProps<
       ) : null}
 
       {list.status === 'LOADING' ? (
-        <div className="card">
-          <p className="card__body text-muted">{t('common.loading')}</p>
-        </div>
+        <LoadingCard />
       ) : isEmptyMaster ? (
         <div className="card">
           <EmptyState title={props.emptyTitle} body={props.emptyBody} action={newButton} />
         </div>
       ) : (
-        <section className="card">
+        <section className="card card--plain">
           <ListToolbar
             search={list.search}
             onSearchChange={list.setSearch}
@@ -214,7 +222,7 @@ export function PartyScreen<T extends PartyRecordShape>(props: PartyScreenProps<
           ) : (
             <>
               <div className="table-wrap">
-                <table className="table">
+                <table className="table table--rows" onClick={openRow}>
                   <caption className="visually-hidden">{props.title}</caption>
                   <thead>
                     <tr>
@@ -234,7 +242,7 @@ export function PartyScreen<T extends PartyRecordShape>(props: PartyScreenProps<
                     {list.visible.map((record) => (
                       <tr key={record.id} data-inactive={!record.active}>
                         <td>
-                          <span className="table__primary">{record.displayName}</span>
+                          <a className="table__primary" href={hrefFor(ROUTE, record.id)}>{record.displayName}</a>
                         </td>
                         {props.secondaryColumn !== undefined ? (
                           <td className="table__mono">{props.secondaryColumn.render(record)}</td>
@@ -255,7 +263,7 @@ export function PartyScreen<T extends PartyRecordShape>(props: PartyScreenProps<
                             <button
                               type="button"
                               className="button button--small"
-                              onClick={() => setView({ mode: 'EDIT', record })}
+                              onClick={() => navigateTo(hrefFor(ROUTE, record.id))}
                             >
                               {t('common.edit')}
                             </button>

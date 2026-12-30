@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { navigateTo } from '../../app/useRoute'
+import { blockNavigation, navigateTo } from '../../app/useRoute'
 import { ConfirmDialog } from '../../ui/ConfirmDialog'
 
 /**
@@ -16,14 +16,17 @@ export function useUnsavedGuard(dirty: boolean): { readonly dialog: ReactNode; r
     const onBeforeUnload = (event: BeforeUnloadEvent) => event.preventDefault()
     const onClick = (event: MouseEvent) => {
       const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[href^="#/"]') : null
-      if (link === null || event.ctrlKey || event.metaKey) return
+      // Already stopped: another form on the page is asking.
+      if (link === null || event.ctrlKey || event.metaKey || event.defaultPrevented) return
       event.preventDefault()
       event.stopPropagation()
       setTarget(link.getAttribute('href') ?? undefined)
     }
+    const unblock = blockNavigation(setTarget)
     window.addEventListener('beforeunload', onBeforeUnload)
     document.addEventListener('click', onClick, true)
     return () => {
+      unblock()
       window.removeEventListener('beforeunload', onBeforeUnload)
       document.removeEventListener('click', onClick, true)
     }

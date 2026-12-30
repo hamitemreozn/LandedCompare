@@ -7,6 +7,7 @@ import { parseExactDecimal } from '../../domain/monetary/decimal'
 import type { SupportedLocale } from '../../i18n'
 import { Banner } from '../../ui/Feedback'
 import { TextField } from '../../ui/Field'
+import { KeepDraft } from '../shared/KeepDraft'
 import { CellInput, CellSelect, FailureBanner } from '../shared/DocumentParts'
 import { formatExact } from '../shared/exactFormat'
 import { readExact } from '../shared/exactInput'
@@ -65,6 +66,7 @@ export function ReceiptForm({ shipment, locale, onPosted, onReload, onCancel }: 
 
   return (
     <form className="card" noValidate onSubmit={submit}>
+      <KeepDraft draft={[date, note, entries]} />
       <div className="card__header"><h2 className="card__title">{t('operations.inbound.receiptTitle')}</h2></div>
       <div className="card__body">
         <FailureBanner failure={action.failure} title={t('form.saveFailed')} onReload={onReload} />

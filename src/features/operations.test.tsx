@@ -115,7 +115,7 @@ describe('purchase orders', () => {
       documents.put('purchase_orders', orderRow({ shipment_progress: 'FULL' }))
       documents.put('purchase_orders', orderRow({ id: IDS.shipment, code: null, status: 'DRAFT', shipment_progress: 'NONE' }))
     })
-    await harness.user.click(await screen.findByRole('button', { name: 'Yeni Sevkiyat' }))
+    await harness.user.click(await screen.findByRole('button', { name: 'Yeni Gelen Sevkiyat' }))
     expect(await screen.findByText(/tedarikçiye verilmiş bir siparişten açılır/)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /^Tedarikçi 1 · 30.*2026/ })).toHaveAttribute('href', `#/purchases/${IDS.shipment}`)
     expect(screen.getByRole('link', { name: /Müşteri Sevkiyatı’na git/ })).toHaveAttribute('href', '#/outbound')

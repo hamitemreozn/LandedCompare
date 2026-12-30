@@ -14,7 +14,9 @@ import { CellInput, CellSelect, FailureBanner, LoadingCard, ProductInput } from 
 import { formatDate, formatExact } from '../shared/exactFormat'
 import { readExact } from '../shared/exactInput'
 import { optionalText } from '../shared/masterData'
+import { Journey } from '../shared/Journey'
 import { PageHeading } from '../shared/MasterDataPage'
+import { SaveBar } from '../shared/SaveBar'
 import { productLabel } from '../shared/productLabel'
 import { unitLabel } from '../shared/units'
 import { ConfirmButton } from '../shared/ConfirmButton'
@@ -31,7 +33,7 @@ export function OutboundShipmentScreen({ shipmentId, locale }: { readonly shipme
   if (shipment.data === undefined) {
     return (
       <div className="page">
-        <PageHeading title={t('operations.outbound.one')} subtitle={t('operations.outbound.subtitle')} action={<a className="button" href={hrefFor('outbound')}>{t('operations.common.backToList')}</a>} />
+        <PageHeading title={t('operations.outbound.one')} back={{ href: hrefFor('outbound'), label: t('operations.common.backToList') }} />
         {shipment.failure === undefined ? <LoadingCard /> : <FailureBanner failure={shipment.failure} onRetry={shipment.reload} />}
       </div>
     )
@@ -109,32 +111,38 @@ export function OutboundShipmentForm({ shipment, locale, onStored, onReload, onC
   const dispatch = () => action.run(async (confirmed) => {
     onStored!(await gateway.operations.dispatchOutboundShipment(organization.id, id, shipment!.version, date, confirmed))
   })
+  const step = status === 'DELIVERED' ? 'done' : status === 'DISPATCHED' ? 'deliver' : lines.length === 0 ? 'empty' : 'dispatch'
   const reverse = () => action.run(async () => { onStored!(await gateway.operations.reverseDispatch(organization.id, id, shipment!.version)) })
+
+  const addLine = <button type="button" className="button button--small" onClick={() => setLines((current) => [...current, { id: crypto.randomUUID(), productId: '', text: '', quantity: '', reservationId: '' }])}>{t('operations.common.addLine')}</button>
 
   return (
     <div className="page">
-      <PageHeading title={shipment?.code ?? t('operations.outbound.new')} subtitle={shipment === undefined ? t('operations.outbound.subtitle') : shipment.customerName ?? shipment.recipientNote ?? ''} action={(
-        <div className="row">
-          {shipment === undefined ? null : <StatusTag status={status} label={t(`operations.outbound.statuses.${status}`)} />}
-          <button type="button" className="button" onClick={() => (onCancel === undefined ? guard.leave(hrefFor('outbound')) : onCancel())}>{t(onCancel === undefined ? 'operations.common.backToList' : 'common.cancel')}</button>
-          {status === 'CANCELLED' ? null : <button type="button" className={shipment === undefined ? 'button button--primary' : 'button'} disabled={blocked || !dirty} onClick={save}>{action.busy ? t('common.saving') : t('common.save')}</button>}
-        </div>
-      )} />
+      <PageHeading title={shipment?.code ?? t('operations.outbound.new')} subtitle={shipment === undefined ? t('operations.outbound.subtitle') : shipment.customerName ?? shipment.recipientNote}
+        back={{ href: hrefFor('outbound'), label: t('operations.common.backToList') }}
+        status={shipment === undefined ? undefined : <StatusTag status={status} label={t(`operations.outbound.statuses.${status}`)} />}
+      />
       <FailureBanner failure={action.failure} title={t('form.saveFailed')} onReload={onReload} />
       <FailureBanner failure={references.failure} onRetry={references.reload} />
       {reversed ? <Banner tone="info" label={t('operations.common.status')}>{t('operations.outbound.reversed')}</Banner> : null}
       {attempted && editable && Object.keys(errors).length > 0 ? <Banner tone="danger" label={t('form.saveFailed')}>{t('operations.common.fixErrors', { count: Object.keys(errors).length })}</Banner> : null}
-      {dirty ? <p className="text-sm text-muted" role="status">{t('operations.common.unsaved')}</p> : null}
-
-      {shipment !== undefined && (status === 'DRAFT' || (status === 'DISPATCHED' && !reversed)) ? (
-        <section className="card"><div className="card__body"><div className="form-grid">
-          <TextField type="date" label={t(status === 'DRAFT' ? 'operations.outbound.dispatchedOn' : 'operations.outbound.deliveredDate')} value={date} onChange={setDate}
-            hint={status === 'DRAFT' && dirty ? t('operations.outbound.saveFirst') : undefined} />
-          <div className="field field--end">{status === 'DRAFT' ? (
-            <ConfirmButton primary label={t('operations.outbound.dispatch')} title={t('operations.outbound.dispatchTitle')} body={t('operations.outbound.dispatchBody')} disabled={blocked || dirty || lines.length === 0} onConfirm={dispatch} />
-          ) : <button type="button" className="button button--primary" disabled={blocked || dirty} onClick={() => setStatus('DELIVERED')}>{t('operations.outbound.deliver')}</button>}</div>
-        </div></div></section>
-      ) : null}
+      {shipment === undefined || status === 'CANCELLED' || reversed ? null : (
+        <Journey
+          stops={[{ key: 'warehouse' }, { key: 'way', note: shipment.dispatchedOn }, { key: 'customer', note: shipment.deliveredDate }]
+            .map(({ key, note }) => ({ key, label: t(`guide.journey.places.${key}`), note: note === undefined ? undefined : formatDate(note, locale) }))}
+          current={status === 'DRAFT' ? 0 : status === 'DISPATCHED' ? 1 : 3}
+          next={{ title: t(`guide.journey.outbound.${step}.title`), body: t(dirty ? 'guide.journey.saveFirst' : `guide.journey.outbound.${step}.body`) }}
+        >
+          {status === 'DELIVERED' ? null : (
+            <>
+              <TextField type="date" label={t(status === 'DRAFT' ? 'operations.outbound.dispatchedOn' : 'operations.outbound.deliveredDate')} value={date} onChange={setDate} />
+              {status === 'DRAFT' ? (
+                <ConfirmButton primary label={t('operations.outbound.dispatch')} title={t('operations.outbound.dispatchTitle')} body={t('operations.outbound.dispatchBody')} disabled={blocked || dirty || lines.length === 0} onConfirm={dispatch} />
+              ) : <button type="button" className="button button--primary" disabled={blocked || dirty} onClick={() => setStatus('DELIVERED')}>{t('operations.outbound.deliver')}</button>}
+            </>
+          )}
+        </Journey>
+      )}
 
       <section className="card">
         <div className="card__header"><h2 className="card__title">{t('operations.common.details')}</h2></div>
@@ -149,7 +157,7 @@ export function OutboundShipmentForm({ shipment, locale, onStored, onReload, onC
               <TextField type="date" label={t('operations.outbound.plannedDispatchDate')} value={fields.plannedDispatchDate} onChange={(plannedDispatchDate) => set({ plannedDispatchDate })} />
             </>
           ) : (
-            <dl className="ledger form-grid__wide">
+            <dl className="facts form-grid__wide">
               <div><dt>{t('operations.outbound.customer')}</dt><dd>{shipment!.customerName ?? shipment!.recipientNote}</dd></div>
               {shipment!.dispatchedOn === undefined ? null : <div><dt>{t('operations.outbound.dispatchedOn')}</dt><dd>{formatDate(shipment!.dispatchedOn, locale)}</dd></div>}
               {shipment!.deliveredDate === undefined ? null : <div><dt>{t('operations.outbound.deliveredDate')}</dt><dd>{formatDate(shipment!.deliveredDate, locale)}</dd></div>}
@@ -167,8 +175,8 @@ export function OutboundShipmentForm({ shipment, locale, onStored, onReload, onC
 
       <section className="card">
         <div className="card__header"><h2 className="card__title">{t('operations.common.lines')}</h2>
-          {editable ? <button type="button" className="button button--small" onClick={() => setLines((current) => [...current, { id: crypto.randomUUID(), productId: '', text: '', quantity: '', reservationId: '' }])}>{t('operations.common.addLine')}</button> : null}</div>
-        {lines.length === 0 ? <EmptyState title={t('operations.common.lines')} body={t('operations.common.noLines')} /> : (
+          {editable && lines.length > 0 ? addLine : null}</div>
+        {lines.length === 0 ? <EmptyState title={t('operations.common.noLines')} body={editable ? t('operations.common.noLinesHint') : ''} action={editable ? addLine : undefined} /> : (
           <div className="table-wrap"><table className={editable ? 'table table--entry' : 'table'}>
             <caption className="visually-hidden">{t('operations.common.lines')}</caption>
             <thead><tr>
@@ -201,7 +209,7 @@ export function OutboundShipmentForm({ shipment, locale, onStored, onReload, onC
                   )}</td>
                   <td><CellInput decimal label={`${row}: ${t('operations.common.quantity')}`} placeholder={unit} value={line.quantity} error={errorAt(`${line.id}.quantity`, line.quantity)} onChange={(quantity) => setLine(line.id, { quantity })} /></td>
                   <td className="num">{position === undefined ? '—' : `${formatExact(position.available, locale)} ${unit}`}</td>
-                  <td><button type="button" className="button button--small button--ghost" aria-label={`${row}: ${t('operations.common.removeLine')}`} onClick={() => setLines((current) => current.filter((candidate) => candidate.id !== line.id))}>{t('operations.common.removeLine')}</button></td>
+                  <td><button type="button" className="button button--small button--ghost" aria-label={`${row}: ${t('operations.common.removeLine')}`} onClick={() => setLines((current) => current.filter((candidate) => candidate.id !== line.id))}>{t('common.remove')}</button></td>
                 </tr>
               )
             })}</tbody>
@@ -211,11 +219,13 @@ export function OutboundShipmentForm({ shipment, locale, onStored, onReload, onC
 
       {shipment === undefined ? null : (
         <div className="row">
-          {status === 'DRAFT' ? <ConfirmButton label={t('operations.outbound.cancel')} title={t('operations.outbound.cancelTitle')} body={t('operations.outbound.cancelBody')} disabled={blocked || dirty} onConfirm={() => setStatus('CANCELLED')} /> : null}
-          {status === 'DISPATCHED' && !reversed ? <ConfirmButton label={t('operations.outbound.reverse')} title={t('operations.outbound.reverseTitle')} body={t('operations.outbound.reverseBody')} disabled={blocked || dirty} onConfirm={reverse} /> : null}
+          {status === 'DRAFT' ? <ConfirmButton danger label={t('operations.outbound.cancel')} title={t('operations.outbound.cancelTitle')} body={t('operations.outbound.cancelBody')} disabled={blocked || dirty} onConfirm={() => setStatus('CANCELLED')} /> : null}
+          {status === 'DISPATCHED' && !reversed ? <ConfirmButton danger label={t('operations.outbound.reverse')} title={t('operations.outbound.reverseTitle')} body={t('operations.outbound.reverseBody')} disabled={blocked || dirty} onConfirm={reverse} /> : null}
           {status === 'DELIVERED' ? <button type="button" className="button" disabled={blocked || dirty} onClick={() => setStatus('DISPATCHED')}>{t('operations.outbound.undeliver')}</button> : null}
         </div>
       )}
+      {shipment === undefined ? <SaveBar text={t('guide.journey.notSaved')} busy={action.busy} disabled={blocked || !dirty} onSave={save} onCancel={onCancel} />
+        : dirty ? <SaveBar text={t('operations.common.unsaved')} busy={action.busy} disabled={blocked} onSave={save} /> : null}
       {guard.dialog}
       {action.dialog}
     </div>

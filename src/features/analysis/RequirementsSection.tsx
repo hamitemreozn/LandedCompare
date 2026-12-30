@@ -50,7 +50,7 @@ export function RequirementsSection({ draft, change, references, errorAt }: Sect
                   <td><UnitCell label={`${row}: ${t('analysis.requirement.unit')}`} value={line.unit} disabled={line.productId !== ''}
                     error={errorAt(errorPath.requirement(line.id, 'unit'))} onChange={(unit) => update(line.id, { unit })} /></td>
                   <td><button type="button" className="button button--small button--ghost" aria-label={`${row}: ${t('analysis.requirement.remove')}`} onClick={() => remove(line.id)}>
-                    {t('analysis.requirement.remove')}</button></td>
+                    {t('common.remove')}</button></td>
                 </tr>
               )
             })}</tbody>

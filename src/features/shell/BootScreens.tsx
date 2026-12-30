@@ -9,27 +9,55 @@ import {
   type MembershipRole,
   type OrganizationChoice,
 } from '../../cloud'
+import { getLocale, setLocale, SUPPORTED_LOCALES } from '../../i18n'
 import { CLOUD_ERROR_TRANSLATION_KEY } from '../../i18n/persistenceText'
 import { ConfirmDialog } from '../../ui/ConfirmDialog'
 import { TextField } from '../../ui/Field'
 import { Banner } from '../../ui/Feedback'
 import { AppIconTile } from '../../ui/Brand'
+import { Toggle } from '../../ui/Toggle'
 
 const CLOUD_ERROR_KEYS: Record<CloudErrorCode, string> = CLOUD_ERROR_TRANSLATION_KEY
 
-function BootPanel({ children }: { readonly children: React.ReactNode }) {
+/** The way of the goods as a chart: the same five stops the home screen has, with one ship on it. */
+function Scene() {
   const { t } = useTranslation()
   return (
-    <div className="boot">
-      <div className="boot__panel">
-        <div className="boot__brand">
-          <span className="brand__mark">
-            <AppIconTile />
-          </span>
-          <span className="brand__name">{t('common.appName')}</span>
+    <div className="boot__scene" aria-hidden="true">
+      <svg className="boot__map" viewBox="0 0 600 800" preserveAspectRatio="xMidYMid slice">
+        <path className="coast" d="M640 -20 H352 C344 40 392 74 404 122 C416 170 470 160 506 204 C542 248 584 230 640 262 Z" />
+        <path className="coast" d="M-40 512 C36 520 52 574 104 594 C156 614 160 668 214 688 C268 708 280 770 300 820 H-40 Z" />
+        <path className="coast" d="M92 372 c30 -14 66 2 70 30 c4 28 -32 40 -56 30 c-24 -10 -40 -48 -14 -60 Z" />
+        <path className="wake" d="M520 226 C440 292 500 366 396 418 C292 470 330 560 190 662" />
+        <circle className="harbour" cx="520" cy="226" r="8" />
+        <circle className="harbour" cx="190" cy="662" r="8" />
+        <circle className="halo" cx="396" cy="418" r="20" />
+        <circle className="vessel" cx="396" cy="418" r="9" />
+      </svg>
+      <p className="boot__claim">{t('guide.signIn.claim')}</p>
+      <ul className="boot__places">{(['quote', 'order', 'sea', 'stock', 'customer'] as const).map((place) => <li key={place}>{t(`guide.signIn.places.${place}`)}</li>)}</ul>
+    </div>
+  )
+}
+
+/** `plain` for the moment before anything is known: it is on screen too briefly for a scene. */
+function BootPanel({ children, plain }: { readonly children: React.ReactNode; readonly plain?: boolean }) {
+  const { t, i18n } = useTranslation()
+  return (
+    <div className={plain === true ? 'boot boot--plain' : 'boot'}>
+      {plain === true ? null : <Scene />}
+      <main className="boot__side">
+        <div className="boot__panel">
+          <div className="boot__brand">
+            <span className="brand__mark"><AppIconTile /></span>
+            <span className="brand__name">{t('common.appName')}</span>
+            {plain === true ? null : (
+              <Toggle label={t('common.language')} value={getLocale()} onChange={(locale) => void setLocale(locale)} options={SUPPORTED_LOCALES.map((locale) => ({ value: locale, label: locale.toUpperCase() }))} key={i18n.language} />
+            )}
+          </div>
+          {children}
         </div>
-        {children}
-      </div>
+      </main>
     </div>
   )
 }
@@ -37,7 +65,7 @@ function BootPanel({ children }: { readonly children: React.ReactNode }) {
 export function BootLoadingScreen() {
   const { t } = useTranslation()
   return (
-    <BootPanel>
+    <BootPanel plain>
       <div className="row">
         <span className="boot__spinner" aria-hidden="true" />
         <p className="boot__title" role="status" aria-live="polite">{t('boot.initializing')}</p>
@@ -257,8 +285,7 @@ export function SignInScreen({
         </div>
         <p className="field__hint">{t('cloudAuth.noSelfServiceReset')}</p>
         <div className="form-actions">
-          <span className="form-actions__spacer" />
-          <button type="submit" className="button button--primary" disabled={busy || !email || !password}>
+          <button type="submit" className="button button--primary boot__submit" disabled={busy || !email || !password}>
             {busy ? t('common.loading') : t('cloudAuth.signIn')}
           </button>
         </div>

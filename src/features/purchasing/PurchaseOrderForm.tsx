@@ -23,7 +23,9 @@ import { CellInput, FailureBanner, LoadingCard, ProductInput } from '../shared/D
 import { formatAmount, formatDate, formatExact } from '../shared/exactFormat'
 import { readExact } from '../shared/exactInput'
 import { optionalText } from '../shared/masterData'
+import { Journey } from '../shared/Journey'
 import { PageHeading } from '../shared/MasterDataPage'
+import { SaveBar } from '../shared/SaveBar'
 import { productLabel } from '../shared/productLabel'
 import { UnitCell } from '../shared/UnitCell'
 import { unitLabel } from '../shared/units'
@@ -53,7 +55,7 @@ export function PurchaseOrderScreen({ orderId, locale }: { readonly orderId: str
   if (order.data === undefined) {
     return (
       <div className="page">
-        <PageHeading title={t('operations.order.one')} subtitle={t('operations.order.subtitle')} action={<a className="button" href={hrefFor('purchases')}>{t('operations.common.backToList')}</a>} />
+        <PageHeading title={t('operations.order.one')} back={{ href: hrefFor('purchases'), label: t('operations.common.backToList') }} />
         {order.failure === undefined ? <LoadingCard /> : <FailureBanner failure={order.failure} onRetry={order.reload} />}
       </div>
     )
@@ -130,25 +132,28 @@ export function PurchaseOrderForm({ order, locale, onStored, onReload, onCancel 
   })
 
   const blocked = action.busy || organizationLocked
+  const closeButton = <ConfirmButton label={t('operations.order.close')} title={t('operations.order.closeTitle')} body={t('operations.order.closeBody')} disabled={blocked || dirty} onConfirm={() => setStatus('CLOSED')} />
+  const addLine = <button type="button" className="button button--small" onClick={() => setLines((current) => [...current, { id: crypto.randomUUID(), productId: '', text: '', quantity: '', unit: '', factor: '', price: '' }])}>{t('operations.common.addLine')}</button>
+
   return (
     <div className="page">
       <PageHeading
-        title={order?.code ?? (order === undefined ? t('operations.order.new') : `${t('operations.order.one')} · ${t('operations.common.draftNumber')}`)}
+        title={order?.code ?? (order === undefined ? t('operations.order.new') : t('guide.finder.kinds.orderDraft'))}
         subtitle={order === undefined ? t('operations.order.subtitle') : order.supplierName}
-        action={(
-          <div className="row">
-            {order === undefined ? null : <StatusTag status={status} label={t(`operations.order.statuses.${status}`)} />}
-            <button type="button" className="button" onClick={() => (onCancel === undefined ? guard.leave(hrefFor('purchases')) : onCancel())}>{t(onCancel === undefined ? 'operations.common.backToList' : 'common.cancel')}</button>
-            {open ? <button type="button" className="button" disabled={blocked || !dirty} onClick={save}>{action.busy ? t('common.saving') : t('common.save')}</button> : null}
-            {order !== undefined && status === 'DRAFT' ? <ConfirmButton primary label={t('operations.order.place')} title={t('operations.order.placeTitle')} body={t('operations.order.placeBody')} disabled={blocked || dirty || lines.length === 0} onConfirm={() => setStatus('ORDERED')} /> : null}
-            {status === 'ORDERED' ? <button type="button" className="button button--primary" title={toShip.length === 0 ? t('operations.order.nothingToShip') : undefined} disabled={blocked || dirty || toShip.length === 0} onClick={createShipment}>{t('operations.order.newShipment')}</button> : null}
-          </div>
-        )}
+        status={order === undefined ? undefined : <StatusTag status={status} label={t(`operations.order.statuses.${status}`)} />}
+        back={{ href: hrefFor('purchases'), label: t('operations.common.backToList') }}
       />
       <FailureBanner failure={action.failure} title={t('form.saveFailed')} onReload={onReload} />
       <FailureBanner failure={references.failure} onRetry={references.reload} />
       {attempted && editable && Object.keys(problems).length > 0 ? <Banner tone="danger" label={t('form.saveFailed')}>{t('operations.common.fixErrors', { count: Object.keys(problems).length })}</Banner> : null}
-      {dirty ? <p className="text-sm text-muted" role="status">{t('operations.common.unsaved')}</p> : null}
+      {order === undefined || !open ? null : (
+        <Journey {...orderJourney(order, toShip.length > 0, dirty, locale, t)}>
+          {status === 'DRAFT' ? <ConfirmButton primary label={t('operations.order.place')} title={t('operations.order.placeTitle')} body={t('operations.order.placeBody')} disabled={blocked || dirty || lines.length === 0} onConfirm={() => setStatus('ORDERED')} />
+            : status !== 'ORDERED' ? null
+              : toShip.length > 0 ? <button type="button" className="button button--primary" disabled={blocked || dirty} onClick={createShipment}>{t('operations.order.newShipment')}</button>
+                : order.receiptProgress === 'FULL' ? closeButton : <a className="button" href={hrefFor('inbound')}>{t('guide.journey.order.toShipments')}</a>}
+        </Journey>
+      )}
 
       <section className="card">
         <div className="card__header"><h2 className="card__title">{t('operations.common.details')}</h2></div>
@@ -162,7 +167,7 @@ export function PurchaseOrderForm({ order, locale, onStored, onReload, onCancel 
               <TextField label={t('operations.order.paymentTerms')} value={fields.paymentTerms ?? ''} onChange={(paymentTerms) => set({ paymentTerms })} />
             </>
           ) : (
-            <dl className="ledger form-grid__wide">
+            <dl className="facts form-grid__wide">
               <div><dt>{t('operations.order.supplier')}</dt><dd>{order!.supplierName}</dd></div>
               <div><dt>{t('operations.order.orderDate')}</dt><dd>{formatDate(order!.orderDate, locale)}</dd></div>
               {order!.incoterm === undefined ? null : <div><dt>{t('operations.order.incoterm')}</dt><dd>{order!.incoterm}</dd></div>}
@@ -181,9 +186,9 @@ export function PurchaseOrderForm({ order, locale, onStored, onReload, onCancel 
 
       <section className="card">
         <div className="card__header"><h2 className="card__title">{t('operations.common.lines')}</h2>
-          {editable ? <button type="button" className="button button--small" onClick={() => setLines((current) => [...current, { id: crypto.randomUUID(), productId: '', text: '', quantity: '', unit: '', factor: '', price: '' }])}>{t('operations.common.addLine')}</button>
+          {editable && lines.length > 0 ? addLine : editable ? null
             : open ? <span className="text-sm text-muted">{t('operations.order.frozen')}</span> : null}</div>
-        {lines.length === 0 ? <EmptyState title={t('operations.common.lines')} body={t('operations.common.noLines')} /> : editable ? (
+        {lines.length === 0 ? <EmptyState title={t('operations.common.noLines')} body={editable ? t('operations.common.noLinesHint') : ''} action={editable ? addLine : undefined} /> : editable ? (
           <div className="table-wrap"><table className="table table--entry">
             <caption className="visually-hidden">{t('operations.common.lines')}</caption>
             <thead><tr>
@@ -205,7 +210,7 @@ export function PurchaseOrderForm({ order, locale, onStored, onReload, onCancel 
                   <td><UnitCell label={`${row}: ${t('operations.common.unit')}`} value={line.unit} error={errorAt(`${line.id}.unit`)} onChange={(unit) => setLine(line.id, { unit })} /></td>
                   <td>{product === undefined || line.unit === product.stockUnit ? null : <CellInput decimal label={`${row}: ${t('operations.common.unitFactor', { unit: stockUnit })}`} placeholder={stockUnit} value={line.factor} error={errorAt(`${line.id}.factor`, line.factor)} onChange={(factor) => setLine(line.id, { factor })} />}</td>
                   <td><CellInput decimal label={`${row}: ${t('operations.order.unitPrice')}`} value={line.price} error={errorAt(`${line.id}.price`, line.price)} onChange={(price) => setLine(line.id, { price })} /></td>
-                  <td><button type="button" className="button button--small button--ghost" aria-label={`${row}: ${t('operations.common.removeLine')}`} onClick={() => setLines((current) => current.filter((candidate) => candidate.id !== line.id))}>{t('operations.common.removeLine')}</button></td>
+                  <td><button type="button" className="button button--small button--ghost" aria-label={`${row}: ${t('operations.common.removeLine')}`} onClick={() => setLines((current) => current.filter((candidate) => candidate.id !== line.id))}>{t('common.remove')}</button></td>
                 </tr>
               )
             })}</tbody>
@@ -233,7 +238,7 @@ export function PurchaseOrderForm({ order, locale, onStored, onReload, onCancel 
             })}</tbody>
           </table></div>
         )}
-        {lines.length === 0 ? null : <div className="card__body"><strong>{t('operations.order.total')}: {total === undefined ? '—' : formatAmount(total, fields.currency, locale)}</strong></div>}
+        {lines.length === 0 ? null : <p className="card__body card__total"><strong>{t('operations.order.total')}: {total === undefined ? '—' : formatAmount(total, fields.currency, locale)}</strong></p>}
       </section>
 
       {order?.analysisRef === undefined ? null : (
@@ -248,15 +253,33 @@ export function PurchaseOrderForm({ order, locale, onStored, onReload, onCancel 
 
       {order === undefined ? null : (
         <div className="row">
-          {status === 'ORDERED' ? <ConfirmButton label={t('operations.order.close')} title={t('operations.order.closeTitle')} body={t('operations.order.closeBody')} disabled={blocked || dirty} onConfirm={() => setStatus('CLOSED')} /> : null}
+          {status === 'ORDERED' && (toShip.length > 0 || order.receiptProgress !== 'FULL') ? closeButton : null}
           {status === 'CLOSED' ? <button type="button" className="button" disabled={blocked || dirty} onClick={() => setStatus('ORDERED')}>{t('operations.order.reopen')}</button> : null}
-          {status === 'DRAFT' || (status === 'ORDERED' && order.shipmentProgress === 'NONE') ? <ConfirmButton label={t('operations.order.cancel')} title={t('operations.order.cancelTitle')} body={t('operations.order.cancelBody')} disabled={blocked || dirty} onConfirm={() => setStatus('CANCELLED')} /> : null}
+          {status === 'DRAFT' || (status === 'ORDERED' && order.shipmentProgress === 'NONE') ? <ConfirmButton danger label={t('operations.order.cancel')} title={t('operations.order.cancelTitle')} body={t('operations.order.cancelBody')} disabled={blocked || dirty} onConfirm={() => setStatus('CANCELLED')} /> : null}
         </div>
       )}
+      {order === undefined ? <SaveBar text={t('guide.journey.notSaved')} busy={action.busy} disabled={blocked || !dirty} onSave={save} onCancel={onCancel} />
+        : dirty ? <SaveBar text={t('operations.common.unsaved')} busy={action.busy} disabled={blocked} onSave={save} /> : null}
       {guard.dialog}
       {action.dialog}
     </div>
   )
+}
+
+/** Which stop the goods of an order are at, and the sentence that goes with it. */
+function orderJourney(order: PurchaseOrderDocument, leftToShip: boolean, dirty: boolean, locale: SupportedLocale, t: (key: string) => string): Pick<Parameters<typeof Journey>[0], 'stops' | 'current' | 'next'> {
+  const arrived = order.receiptProgress === 'FULL'
+  const step = order.status === 'DRAFT' ? 'place' : order.status === 'CLOSED' ? 'done' : arrived && !leftToShip ? 'finish' : !leftToShip ? 'wait' : order.shipmentProgress === 'NONE' ? 'ship' : 'shipRest'
+  const current = order.status === 'DRAFT' ? 0 : order.status === 'CLOSED' ? 4 : arrived ? 3 : order.shipmentProgress === 'NONE' ? 1 : 2
+  const place = (key: string, note?: string) => ({ key, label: t(`guide.journey.places.${key}`), note })
+  return {
+    current,
+    stops: [
+      place('draft'), place('supplier', order.orderDate === undefined ? undefined : formatDate(order.orderDate, locale)), place('way'),
+      place('warehouse', order.receiptProgress === 'PARTIAL' ? t('guide.journey.partly') : undefined),
+    ],
+    next: { title: t(`guide.journey.order.${step}.title`), body: t(step === 'place' && dirty ? 'guide.journey.saveFirst' : `guide.journey.order.${step}.body`) },
+  }
 }
 
 function readLines(lines: readonly LineDraft[], order: PurchaseOrderDocument | undefined, products: readonly ProductRecord[], locale: SupportedLocale): {

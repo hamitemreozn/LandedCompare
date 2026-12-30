@@ -39,6 +39,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { setLocale, SUPPORTED_LOCALES, type SupportedLocale } from '../../i18n'
 import { Icons } from '../../ui/icons'
+import { setTheme, THEME_CHOICES, useTheme } from '../../ui/theme'
+import { Toggle } from '../../ui/Toggle'
 
 export function AccountMenu({
   organizationName,
@@ -58,6 +60,7 @@ export function AccountMenu({
   readonly canSwitchOrganization: boolean
 }) {
   const { t } = useTranslation()
+  const theme = useTheme()
   const [open, setOpen] = useState(false)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
@@ -132,19 +135,11 @@ export function AccountMenu({
         <div className="account-menu__separator" role="none" />
         <div className="account-menu__section">
           <span className="account-menu__section-label" id="account-menu-locale-label">{t('common.language')}</span>
-          <div className="locale-switch" role="group" aria-labelledby="account-menu-locale-label">
-            {SUPPORTED_LOCALES.map((option) => (
-              <button
-                key={option}
-                type="button"
-                className="locale-switch__option"
-                aria-pressed={locale === option}
-                onClick={() => void setLocale(option)}
-              >
-                {t(`language.${option}`)}
-              </button>
-            ))}
-          </div>
+          <Toggle labelledBy="account-menu-locale-label" value={locale} onChange={(option) => void setLocale(option)} options={SUPPORTED_LOCALES.map((option) => ({ value: option, label: t(`language.${option}`) }))} />
+        </div>
+        <div className="account-menu__section">
+          <span className="account-menu__section-label" id="account-menu-theme-label">{t('guide.theme.label')}</span>
+          <Toggle labelledBy="account-menu-theme-label" value={theme} onChange={setTheme} options={THEME_CHOICES.map((option) => ({ value: option, label: t(`guide.theme.${option}`) }))} />
         </div>
 
         <div className="account-menu__separator" role="none" />

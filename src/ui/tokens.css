@@ -1,131 +1,68 @@
 /*
- * Design tokens.
- *
- * One scale for each decision, named by role rather than by value: a component
- * asks for `--surface-raised`, not for `#ffffff`, so a change lands in one
- * place instead of in forty. Everything visual in this application resolves to
- * a variable declared here.
- *
- * `color-scheme: light` is deliberate and is not an oversight. A half-built
- * dark mode looks worse than none — native form controls, focus rings and
- * scrollbars all follow the declaration, and a product that flips half its
- * surfaces and none of its inputs is the "Bootstrap admin demo" look this
- * phase is explicitly trying not to produce. A real dark theme is a set of
- * token overrides on this file, which is the point of having it.
+ * The interface's own scales and roles. Brand and semantic colours, in both
+ * themes, come from `src/styles/tokens.css`; this file is loaded after it.
  */
 
 :root {
   color-scheme: light;
 
-  /* ── Palette ─────────────────────────────────────────────────────────── */
-  /* A restrained trade/fintech palette: deep ink navigation, paper content,
-     one confident accent. No gradients, no second accent competing with it. */
-  --ink-900: #0b1524;
-  --ink-800: #131f33;
-  --ink-700: #1c2b44;
-  --ink-600: #2a3b57;
+  /* ── Roles ───────────────────────────────────────────────────────────── */
+  --surface-raised: var(--surface-card);
+  --surface-sunken: #f8f7f4;
+  /* The navigation lies on the same paper the sheet lies on. */
+  --surface-nav: #f6f5f1;
+  --text-on-nav: var(--text-primary);
+  --text-on-nav-muted: var(--text-muted);
+  --text-on-accent: #ffffff;
+  --border-subtle: var(--border-default);
 
-  --slate-900: #16202e;
-  --slate-700: #3c4a5e;
-  --slate-500: #64748b;
-  --slate-400: #94a3b8;
-  --slate-300: #cbd5e1;
-  --slate-200: #e2e8f0;
-  --slate-100: #f1f5f9;
-  --slate-50: #f7f9fc;
-
-  /* Visual Polish Round 1 retired the legacy teal in favour of one accent
-     scale wired to `src/styles/tokens.css`'s semantic layer. Round 4 then
-     moved that semantic layer itself off blue and onto the calm brand navy
-     (see `--action-primary`'s own comment there) — `--accent-*` didn't need
-     to change here at all for its top two steps, since it was already
-     indirect; `--accent-500`/`--accent-50` below did, since they previously
-     pointed at blue-specific palette entries directly rather than through
-     `--action-primary`. Status/success colours (`--green-*` above,
-     `--status-*` in styles/tokens.css) are a separate family, untouched. */
   --accent-700: var(--action-primary-hover);
   --accent-600: var(--action-primary);
   --accent-500: var(--action-primary);
   --accent-100: var(--state-selected-bg);
-  --accent-50: var(--palette-neutral-50);
+  --accent-50: var(--state-row-hover);
+  --accent: var(--accent-600);
+  --accent-strong: var(--accent-700);
 
-  /* Visual Polish Round 2, §1: Round 1 made `--accent-*` the fill colour of
-     every `.button--primary`, which read as too loud/generic-SaaS-blue for a
-     high-emphasis CTA. `--accent-*` (blue) stays the *interaction* accent —
-     focus ring, links, active-nav accent, icons, the segmented filter's
-     selected text. A separate `--cta-primary*` pair, wired to the frozen
-     brand navy (`--brand-primary` = `--palette-indigo-700` = #1B2A55) rather
-     than a new raw hex, is what fills a primary button. */
   --cta-primary: var(--brand-primary);
   --cta-primary-hover: var(--palette-indigo-900);
 
-  --amber-700: #92620a;
-  --amber-500: #d08700;
-  --amber-100: #fdf3d9;
+  /* "Look here." The dot where the L and the C of the logo meet: where the
+     goods are, or where something waits. */
+  --mark: var(--brand-accent);
+  --mark-halo: rgba(201, 154, 61, 0.22);
 
-  --red-700: #9f2c2c;
-  --red-600: #c03636;
-  --red-100: #fbe6e6;
+  /* The one dark surface of the light theme: the voyage on the home screen
+     and on the sign-in page. Its text colours are fixed, not themed. */
+  --deep: var(--palette-indigo-700);
+  --deep-line: rgba(255, 255, 255, 0.28);
+  --deep-text: #ffffff;
+  --deep-muted: #b6c1dd;
+
+  /* Goods on their way in, from "not sent yet" to "at the door". */
+  --way-1: #ccd4e8;
+  --way-2: #93a5d3;
+  --way-3: #5570b4;
+  --way-4: #1b2a55;
 
   --green-700: #17694a;
-  --green-100: #dcf3e9;
-
-  /* ── Roles ───────────────────────────────────────────────────────────── */
-  --surface-app: var(--slate-50);
-  --surface-raised: #ffffff;
-  --surface-sunken: var(--slate-100);
-  --surface-nav: var(--ink-900);
-
-  --text-primary: var(--slate-900);
-  --text-secondary: var(--slate-700);
-  --text-muted: var(--slate-500);
-  --text-on-nav: #e8eef7;
-  --text-on-nav-muted: #93a3bb;
-  --text-on-accent: #ffffff;
-
-  --border-subtle: var(--slate-200);
-  --border-strong: var(--slate-300);
-  --border-nav: rgba(255, 255, 255, 0.08);
-
-  --accent: var(--accent-600);
-  --accent-strong: var(--accent-700);
-  /* Phase 12.6: focus styling is explicitly in-scope minimal brand
-     integration (docs/DESIGN_SYSTEM.md); the accent used for buttons/links
-     elsewhere is not touched by this phase. */
-  --focus-ring: var(--action-primary);
-  /* F12.7-02: `--focus-ring` (the navy brand colour) is ~1.32:1 against the
-     dark sidebar (`--surface-nav` = `--ink-900` = #0B1524) — both are dark,
-     so a keyboard user can barely see it there. This is the one token for
-     focus on that dark rail specifically: reusing the already-approved
-     light nav foreground (`--text-on-nav`) rather than inventing a new
-     colour, since it's already proven to read clearly on `--surface-nav`. Not
-     a replacement for `--focus-ring` — light-surface controls, including the
-     ones that merely overlap the sidebar's edge (`.sidebar__collapse-toggle`,
-     whose own background is `--surface-elevated`, not the dark rail), keep
-     using that. Only controls whose focus ring lands directly on the dark
-     rail itself (`.nav__link`, `.sidebar__mobile-close`) use this one. */
-  --focus-ring-on-dark: var(--text-on-nav);
+  --green-dot: #2a9d6e;
+  --blue-dot: #4470d6;
+  --amber-dot: #d28a1c;
+  --red-700: #a52a2a;
+  --red-600: #c03636;
+  --red-100: #fcebea;
 
   /* ── Type ────────────────────────────────────────────────────────────── */
-  /* Phase 12.6: the design-system UI font is IBM Plex Sans, self-hosted via
-     @fontsource and registered in src/main.tsx. --font-sans keeps its own
-     name here (rather than being renamed everywhere) because every existing
-     component already reads it — this is the one minimal, explicitly
-     in-scope integration point, not a rename of the whole token surface.
-     --font-mono is deliberately NOT redeclared below: it falls through to
-     `--font-mono` from src/styles/tokens.css (IBM Plex Mono), which is what
-     the existing `.detail-list__value--mono` technical-identifier usage
-     wants per Phase 12.6's typography rules (docs/DESIGN_SYSTEM.md). */
   --font-sans: var(--font-ui);
-
-  --text-xs: 0.75rem;
-  --text-sm: 0.8125rem;
+  --text-xs: 0.78125rem;
+  --text-sm: 0.84375rem;
   --text-base: 0.9375rem;
   --text-md: 1rem;
-  --text-lg: 1.125rem;
-  --text-xl: 1.375rem;
-  --text-2xl: 1.75rem;
-  --text-3xl: 2.25rem;
+  --text-lg: 1.1875rem;
+  --text-xl: 1.5rem;
+  --text-2xl: 1.875rem;
+  --text-3xl: 2.5rem;
 
   --weight-normal: 400;
   --weight-medium: 500;
@@ -144,31 +81,53 @@
   --space-16: 4rem;
 
   /* ── Shape ───────────────────────────────────────────────────────────── */
-  --radius-sm: 4px;
-  --radius-md: 7px;
-  --radius-lg: 11px;
+  --radius-sm: 6px;
+  --radius-md: 9px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
   --radius-pill: 999px;
 
-  --shadow-sm: 0 1px 2px rgba(15, 30, 55, 0.06), 0 1px 1px rgba(15, 30, 55, 0.04);
-  --shadow-md: 0 2px 6px rgba(15, 30, 55, 0.07), 0 6px 16px rgba(15, 30, 55, 0.06);
-  --shadow-lg: 0 8px 28px rgba(15, 30, 55, 0.14);
+  /* Only things that float over the page cast a shadow. */
+  --shadow-sm: 0 1px 2px rgba(18, 23, 43, 0.08);
+  --shadow-md: 0 4px 14px rgba(18, 23, 43, 0.1), 0 1px 3px rgba(18, 23, 43, 0.08);
+  --shadow-lg: 0 18px 50px rgba(18, 23, 43, 0.2), 0 2px 8px rgba(18, 23, 43, 0.08);
 
-  --sidebar-width: 244px;
+  --control-height: 40px;
+  --sidebar-width: 252px;
   --sidebar-width-collapsed: 72px;
-  --topbar-height: 56px;
-  /* Round 3, §3: raised from 1180px, and made collapse-aware — see
-     `.shell:has(.sidebar--collapsed)` in `components.css`, which redeclares
-     this to 1600px. Below that width `.page`/`.topbar__inner` already fill
-     whatever room the grid gives them (their own `width: 100%`); this cap
-     only ever binds on wide/ultrawide displays, which is exactly where
-     collapsing the rail previously had no visible effect — the page was
-     already capped at the same width in both states. */
+  --topbar-height: 60px;
   --content-max: 1440px;
-  /* Round 2, §11: the topbar and the page content were on two different
-     horizontal gutters (the topbar's own `--space-4`, `.page`'s `--space-8`),
-     so the breadcrumb and the page title didn't share a left edge. One token,
-     consumed by both `.topbar` and `.page` (`components.css`), fixes that
-     structurally instead of a per-screen margin — and redeclaring it inside
-     the narrow-viewport media query re-aligns both at once there too. */
-  --shell-gutter: var(--space-8);
+  /* Shared by the top bar and the page, so the breadcrumb and the title keep one left edge. */
+  --shell-gutter: var(--space-10);
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --surface-sunken: #0d1527;
+  --surface-nav: #0a1020;
+  --text-on-accent: #101b33;
+
+  --cta-primary: #dfe6f7;
+  --cta-primary-hover: #ffffff;
+
+  --mark-halo: rgba(216, 177, 92, 0.26);
+  --deep: #18254a;
+
+  --way-1: #34436b;
+  --way-2: #5a70ae;
+  --way-3: #93a8de;
+  --way-4: #dfe6f7;
+
+  --green-700: #6fd3a6;
+  --green-dot: #4cc38f;
+  --blue-dot: #7ea0f0;
+  --amber-dot: #e8ab4a;
+  --red-700: #f79a94;
+  --red-600: #f0766e;
+  --red-100: #3a1b1f;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 4px 14px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 18px 50px rgba(0, 0, 0, 0.6);
 }

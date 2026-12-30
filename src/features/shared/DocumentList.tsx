@@ -5,9 +5,11 @@ import type { SupportedLocale } from '../../i18n'
 import { EmptyState } from '../../ui/Feedback'
 import { FailureBanner, LoadingCard } from './DocumentParts'
 import { matchesSearch } from './masterData'
-import { PageHeading, ResultCount } from './MasterDataPage'
+import { PageHeading, ResultCount, SearchInput } from './MasterDataPage'
 import { Select } from '../../ui/Select'
 import type { Loaded } from './useDocuments'
+import type { Progress } from '../../cloud'
+import { openRow } from './openRow'
 
 export interface Column<T> {
   readonly header: string
@@ -51,15 +53,12 @@ export function DocumentList<T extends { readonly id: string; readonly createdAt
       {rows === undefined ? (list.failure === undefined ? <LoadingCard /> : null) : rows.length === 0 ? (
         <div className="card"><EmptyState title={emptyTitle} body={emptyBody} action={action} /></div>
       ) : (
-        <section className="card">
+        <section className="card card--plain">
           <div className="toolbar">
-            <div className="field toolbar__search">
-              <label className="field__label" htmlFor="document-search">{t('common.search')}</label>
-              <input id="document-search" className="input" type="search" value={search} placeholder={t('list.searchPlaceholder')} onChange={(event) => setSearch(event.target.value)} />
-            </div>
+            <SearchInput id="document-search" label={t('common.search')} value={search} onChange={setSearch} />
             {statuses === undefined || statusLabel === undefined ? null : (
               <div className="field">
-                <label className="field__label" htmlFor="document-status">{t('operations.common.status')}</label>
+                <label className="visually-hidden" htmlFor="document-status">{t('operations.common.status')}</label>
                 <Select id="document-status" value={status} onChange={setStatus} options={[
                   ...(openStatuses === undefined ? [] : [{ value: 'OPEN', label: t('operations.common.open') }]),
                   { value: 'ALL', label: t('operations.common.allStatuses') },
@@ -68,8 +67,10 @@ export function DocumentList<T extends { readonly id: string; readonly createdAt
               </div>
             )}
           </div>
-          {visible.length === 0 ? <EmptyState title={t('list.noResults')} body={t('list.noResultsHint')} /> : (
-            <div className="table-wrap"><table className="table">
+          {visible.length === 0 && status === 'OPEN' && search.trim() === '' ? (
+            <EmptyState title={t('operations.common.noneOpen')} body={t('operations.common.noneOpenHint')} action={<button type="button" className="button" onClick={() => setStatus('ALL')}>{t('operations.common.showAll')}</button>} />
+          ) : visible.length === 0 ? <EmptyState title={t('list.noResults')} body={t('list.noResultsHint')} /> : (
+            <div className="table-wrap"><table className="table table--rows" onClick={openRow}>
               <caption className="visually-hidden">{title}</caption>
               <thead><tr>{columns.map((column) => <th key={column.header} scope="col" className={column.numeric === true ? 'num' : undefined}>{column.header}</th>)}</tr></thead>
               <tbody>{visible.map((row) => (
@@ -85,10 +86,24 @@ export function DocumentList<T extends { readonly id: string; readonly createdAt
 }
 
 const TONES: Readonly<Record<string, string>> = {
-  ORDERED: 'badge--active', IN_TRANSIT: 'badge--active', IN_CUSTOMS: 'badge--attention', ARRIVED: 'badge--attention', ACTIVE: 'badge--active', DISPATCHED: 'badge--active',
+  ORDERED: 'badge--moving', IN_TRANSIT: 'badge--moving', DISPATCHED: 'badge--moving', IN_CUSTOMS: 'badge--attention', ARRIVED: 'badge--attention',
+  ACTIVE: 'badge--active', CLOSED: 'badge--active', DELIVERED: 'badge--active', FULFILLED: 'badge--active', CANCELLED: 'badge--cancelled',
 }
 
-/** A status as a word. The colour repeats it and never replaces it. */
+/** A status as a word. The dot repeats it and never replaces it. */
 export function StatusTag({ status, label }: { readonly status: string; readonly label: string }) {
   return <span className={`badge ${TONES[status] ?? 'badge--inactive'}`}>{label}</span>
+}
+
+const STEPS: Readonly<Record<Progress, number>> = { NONE: 0, PARTIAL: 1, FULL: 2 }
+
+/** None, part or all of it. Two marks rather than a bar, which would look like a percentage nobody worked out. */
+export function ProgressMark({ progress }: { readonly progress: Progress }) {
+  const { t } = useTranslation()
+  return (
+    <span className="progress-mark" data-progress={progress}>
+      <span aria-hidden="true">{[1, 2].map((step) => <i key={step} data-filled={STEPS[progress] >= step} />)}</span>
+      {t(`operations.common.progress.${progress}`)}
+    </span>
+  )
 }

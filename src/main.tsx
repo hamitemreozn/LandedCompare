@@ -14,13 +14,14 @@ import '@fontsource/ibm-plex-sans/latin-500.css'
 import '@fontsource/ibm-plex-sans/latin-ext-500.css'
 import '@fontsource/ibm-plex-sans/latin-600.css'
 import '@fontsource/ibm-plex-sans/latin-ext-600.css'
-import '@fontsource/ibm-plex-sans/latin-700.css'
-import '@fontsource/ibm-plex-sans/latin-ext-700.css'
 import '@fontsource/ibm-plex-mono/latin-400.css'
 import '@fontsource/ibm-plex-mono/latin-ext-400.css'
 import './index.css'
 import './i18n'
 import App from './App.tsx'
+import { startTheme } from './ui/theme'
+
+startTheme()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

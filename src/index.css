@@ -1,4 +1,5 @@
-/* Import order is deliberate — see src/styles/tokens.css's header comment. */
+/* Order matters: brand and semantic colours, the interface's scales, then what uses them. */
 @import './styles/tokens.css';
 @import './ui/tokens.css';
 @import './ui/components.css';
+@import './ui/route.css';

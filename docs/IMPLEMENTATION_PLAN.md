@@ -999,3 +999,19 @@ from two physical ones.
 **Not independent.** The checkpoints above ask for an independent audit. This
 one was done by the same author as the code, so a misunderstanding shared by
 both would not show. A second pair of eyes is still worth having.
+
+### Interface redesign (30 December 2026)
+
+Asked for by the owner before the release: useful, learnable by anyone,
+modern, elegant, simple. What it is and the rules it follows are in
+[Design System](DESIGN_SYSTEM.md). In short: every screen shows where the
+goods are and what to do next; the home screen lists the work that is waiting;
+a search, a help panel per screen and a dark theme are new.
+
+No server code, migration or calculation changed. Two behaviours did, both in
+the client: finishing an incoming shipment while goods are missing asks first,
+and an expected arrival is labelled as expected. The dashboard's old "cloud
+data" card is gone; the company screen says where the data is kept.
+
+Not done: trying it with the people who will use it. That is the only real
+test of "easy to learn".

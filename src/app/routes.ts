@@ -36,12 +36,19 @@ export function hrefFor(route: RouteId, recordId?: string): string {
   return recordId === undefined ? `#/${route}` : `#/${route}/${recordId}`
 }
 
+/** The empty form of a section: `#/purchases/new`. An address, so that any screen can lead to it. */
+export function hrefForNew(route: RouteId): string {
+  return `#/${route}/new`
+}
+
 const RECORD_ID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
 
 export interface Location {
   readonly route: RouteId
   /** The record named by the address, when it is well formed. Whether it exists is the server's answer. */
   readonly recordId?: string
+  /** The address asks for the section's empty form. */
+  readonly creating?: boolean
 }
 
 /**
@@ -51,5 +58,6 @@ export interface Location {
 export function locationFromHash(hash: string): Location {
   const [section = '', recordId] = hash.replace(/^#\/?/, '').split('/')
   if (!(ROUTE_IDS as readonly string[]).includes(section)) return { route: DEFAULT_ROUTE }
+  if (recordId === 'new') return { route: section as RouteId, creating: true }
   return { route: section as RouteId, ...(recordId !== undefined && RECORD_ID.test(recordId) ? { recordId } : {}) }
 }

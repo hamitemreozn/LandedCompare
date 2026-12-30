@@ -2,7 +2,8 @@
 import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { ProductRecord } from '../../cloud'
-import { Banner } from '../../ui/Feedback'
+import { Banner, EmptyState } from '../../ui/Feedback'
+import { PageHeading } from './MasterDataPage'
 import { productLabel } from './productLabel'
 import { errorCodeOf, isStaleWrite, useDataErrorMessage } from './useDataErrorMessage'
 
@@ -35,6 +36,25 @@ export function FailureBanner({ failure, title, onRetry, onReload }: {
         <button type="button" className="button button--small" onClick={onRetry}>{t('common.retry')}</button>
       )}
     >{describeError(failure)}</Banner>
+  )
+}
+
+/** An address that names a record this company does not have, or whose list has not been read yet. */
+export function MissingRecord({ title, href, loading, failure, onRetry }: {
+  readonly title: string
+  readonly href: string
+  readonly loading: boolean
+  readonly failure: unknown
+  readonly onRetry: () => void
+}) {
+  const { t } = useTranslation()
+  return (
+    <div className="page">
+      <PageHeading title={title} back={{ href, label: t('operations.common.backToList') }} />
+      {loading ? <LoadingCard /> : failure !== undefined ? <FailureBanner failure={failure} onRetry={onRetry} /> : (
+        <div className="card"><EmptyState title={t('operations.common.notFound')} body={t('operations.common.notFoundHint')} action={<a className="button" href={href}>{t('operations.common.backToList')}</a>} /></div>
+      )}
+    </div>
   )
 }
 
