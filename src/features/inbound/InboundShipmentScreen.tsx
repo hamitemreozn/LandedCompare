@@ -1,5 +1,5 @@
 /** One inbound shipment: where it is, what it carries, and what was received of it. */
-import { useCallback, useState } from 'react'
+import { useCallback, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { hrefFor } from '../../app/routes'
 import { useAppRuntime } from '../../app/runtime'
@@ -12,7 +12,9 @@ import { CellInput, FailureBanner, LoadingCard } from '../shared/DocumentParts'
 import { formatDate, formatExact } from '../shared/exactFormat'
 import { readExact } from '../shared/exactInput'
 import { optionalText } from '../shared/masterData'
+import { Journey } from '../shared/Journey'
 import { PageHeading } from '../shared/MasterDataPage'
+import { SaveBar } from '../shared/SaveBar'
 import { UnitCell } from '../shared/UnitCell'
 import { unitLabel } from '../shared/units'
 import { ConfirmButton } from '../shared/ConfirmButton'
@@ -31,7 +33,7 @@ export function InboundShipmentScreen({ shipmentId, locale }: { readonly shipmen
   if (shipment.data === undefined) {
     return (
       <div className="page">
-        <PageHeading title={t('operations.inbound.one')} subtitle={t('operations.inbound.subtitle')} action={<a className="button" href={hrefFor('inbound')}>{t('operations.common.backToList')}</a>} />
+        <PageHeading title={t('operations.inbound.one')} back={{ href: hrefFor('inbound'), label: t('operations.common.backToList') }} />
         {shipment.failure === undefined ? <LoadingCard /> : <FailureBanner failure={shipment.failure} onRetry={shipment.reload} />}
       </div>
     )
@@ -90,27 +92,24 @@ function LoadedShipment({ shipment, locale, onStored, onReload }: {
   const setStatus = (status: InboundStatus, date?: string) => action.run(async () => {
     onStored(await gateway.operations.setInboundShipmentStatus(organization.id, shipment.id, shipment.version, status, date))
   })
+  const receiveButton = (className: string) => <button type="button" className={className} disabled={blocked || dirty || receiving} onClick={() => setReceiving(true)}>{t('operations.inbound.receive')}</button>
   const received = shipment.lines.some((line) => line.receivedStockQuantity !== '0')
 
   return (
     <div className="page">
-      <PageHeading title={shipment.code} subtitle={shipment.supplierName} action={(
-        <div className="row">
-          <StatusTag status={shipment.status} label={t(`operations.inbound.statuses.${shipment.status}`)} />
-          <button type="button" className="button" onClick={() => guard.leave(hrefFor('inbound'))}>{t('operations.common.backToList')}</button>
-          {open ? <button type="button" className="button" disabled={blocked || !dirty || Object.keys(errors).length > 0} onClick={save}>{action.busy ? t('common.saving') : t('common.save')}</button> : null}
-          {finished ? null : <button type="button" className="button button--primary" disabled={blocked || dirty || receiving} onClick={() => setReceiving(true)}>{t('operations.inbound.receive')}</button>}
-        </div>
-      )} />
+      <PageHeading title={shipment.code} subtitle={shipment.supplierName} back={{ href: hrefFor('inbound'), label: t('operations.common.backToList') }}
+        status={<StatusTag status={shipment.status} label={t(`operations.inbound.statuses.${shipment.status}`)} />}
+        // Goods can be counted in before anyone marked them as arrived; then it is not the obvious next step.
+        action={finished || shipment.status === 'ARRIVED' ? undefined : receiveButton('button')}
+      />
       <FailureBanner failure={action.failure} title={t('form.saveFailed')} onReload={onReload} />
-      {dirty ? <p className="text-sm text-muted" role="status">{t('operations.common.unsaved')}</p> : null}
+      {open && !receiving ? <InboundJourney shipment={shipment} locale={locale} dirty={dirty} disabled={blocked || dirty} receive={receiveButton('button button--primary')} onStatus={setStatus} /> : null}
       {receiving ? <ReceiptForm shipment={shipment} locale={locale} onPosted={onStored} onReload={onReload} onCancel={() => setReceiving(false)} /> : null}
 
       <section className="card">
         <div className="card__header"><h2 className="card__title">{t('operations.common.details')}</h2>
           {shipment.purchaseOrderId === undefined ? null : <a className="button button--small" href={hrefFor('purchases', shipment.purchaseOrderId)}>{t('operations.inbound.order')}: {shipment.purchaseOrderCode}</a>}</div>
         <div className="card__body">
-          {open ? <StatusControl shipment={shipment} disabled={blocked || dirty} onChange={setStatus} /> : null}
           <div className="form-grid">
             {DATES.map((field) => <TextField key={field} type="date" label={t(`operations.inbound.${field}`)} value={tracking[field]} onChange={(value) => setTracking((current) => ({ ...current, [field]: value }))} />)}
             <SelectField label={t('operations.inbound.transportMode')} value={tracking.transportMode} onChange={(value) => setTracking((current) => ({ ...current, transportMode: value }))}
@@ -143,7 +142,7 @@ function LoadedShipment({ shipment, locale, onStored, onReload }: {
                   </>
                 ) : <td className="num">{formatExact(line.shippedQuantity, locale)} {unitLabel(line.shippedUnit, t)}</td>}
                 <td className="num">{t('operations.common.of', { done: formatExact(line.receivedStockQuantity, locale), total: formatExact(line.shippedStockQuantity, locale) })} {stockUnit}</td>
-                {linesEditable && lines.length > 1 ? <td><button type="button" className="button button--small button--ghost" aria-label={`${line.productName}: ${t('operations.common.removeLine')}`} onClick={() => setLines((current) => current.filter((candidate) => candidate.id !== line.id))}>{t('operations.common.removeLine')}</button></td> : null}
+                {linesEditable && lines.length > 1 ? <td><button type="button" className="button button--small button--ghost" aria-label={`${line.productName}: ${t('operations.common.removeLine')}`} onClick={() => setLines((current) => current.filter((candidate) => candidate.id !== line.id))}>{t('common.remove')}</button></td> : null}
               </tr>
             )
           })}</tbody>
@@ -152,11 +151,56 @@ function LoadedShipment({ shipment, locale, onStored, onReload }: {
 
       <Receipts shipment={shipment} locale={locale} action={action} disabled={blocked || dirty} onStored={onStored} />
       {shipment.status !== 'CLOSED' && open && !received ? (
-        <div className="row"><ConfirmButton label={t('operations.inbound.cancel')} title={t('operations.inbound.cancelTitle')} body={t('operations.inbound.cancelBody')} disabled={blocked || dirty} onConfirm={() => setStatus('CANCELLED')} /></div>
+        <div className="row"><ConfirmButton danger label={t('operations.inbound.cancel')} title={t('operations.inbound.cancelTitle')} body={t('operations.inbound.cancelBody')} disabled={blocked || dirty} onConfirm={() => setStatus('CANCELLED')} /></div>
       ) : null}
+      {dirty ? <SaveBar text={t('operations.common.unsaved')} busy={action.busy} disabled={blocked || Object.keys(errors).length > 0} onSave={save} /> : null}
       {guard.dialog}
       {action.dialog}
     </div>
+  )
+}
+
+const PLACES = ['supplier', 'way', 'customs', 'door', 'warehouse'] as const
+
+/** The way of one shipment, with the marks that move it on. The usual next one is offered; any other is under "change status". */
+function InboundJourney({ shipment, locale, dirty, disabled, receive, onStatus }: {
+  readonly shipment: InboundShipmentDocument
+  readonly locale: SupportedLocale
+  readonly dirty: boolean
+  readonly disabled: boolean
+  readonly receive: ReactNode
+  readonly onStatus: (status: InboundStatus, date?: string) => void
+}) {
+  const { t } = useTranslation()
+  const [date, setDate] = useState(today)
+  const { status, receiptProgress } = shipment
+  const step = ({ PLANNED: 'depart', IN_TRANSIT: 'travel', IN_CUSTOMS: 'customs', CLOSED: 'done' } as Partial<Record<InboundStatus, string>>)[status]
+    ?? (receiptProgress === 'FULL' ? 'finish' : receiptProgress === 'PARTIAL' ? 'receiveRest' : 'receive')
+  const on = (date: string | undefined, words?: 'cleared' | 'expected') =>
+    date === undefined ? undefined : words === undefined ? formatDate(date, locale) : t(`guide.journey.${words}`, { date: formatDate(date, locale) })
+  const notes: Partial<Record<(typeof PLACES)[number], string>> = {
+    way: on(shipment.departureDate), customs: on(shipment.customsClearedOn, 'cleared'), door: on(shipment.actualArrivalDate) ?? on(shipment.eta, 'expected'),
+    warehouse: receiptProgress === 'PARTIAL' ? t('guide.journey.partly') : undefined,
+  }
+  const mark = (label: string, next: InboundStatus, primary: boolean) => (
+    <button type="button" className={primary ? 'button button--primary' : 'button'} disabled={disabled} onClick={() => onStatus(next, next === 'IN_TRANSIT' || next === 'ARRIVED' ? date : undefined)}>{t(`guide.journey.inbound.${label}`)}</button>
+  )
+  return (
+    <Journey
+      stops={PLACES.map((place) => ({ key: place, label: t(`guide.journey.places.${place}`), note: notes[place] }))}
+      current={status === 'CLOSED' || receiptProgress === 'FULL' ? PLACES.length : INBOUND_STATUSES.indexOf(status)}
+      next={{ title: t(`guide.journey.inbound.${step}.title`), body: t(dirty ? 'guide.journey.saveFirst' : `guide.journey.inbound.${step}.body`) }}
+      other={<StatusControl shipment={shipment} disabled={disabled} onChange={onStatus} />}
+    >
+      {status === 'PLANNED' || status === 'IN_TRANSIT' || status === 'IN_CUSTOMS' ? <TextField type="date" label={t('guide.journey.inbound.date')} value={date} onChange={setDate} /> : null}
+      {status === 'PLANNED' ? mark('markDeparted', 'IN_TRANSIT', true) : null}
+      {status === 'IN_TRANSIT' ? <>{mark('markCustoms', 'IN_CUSTOMS', false)}{mark('markArrived', 'ARRIVED', true)}</> : null}
+      {status === 'IN_CUSTOMS' ? mark('markArrived', 'ARRIVED', true) : null}
+      {status !== 'ARRIVED' || receiptProgress === 'NONE' ? null : receiptProgress === 'FULL' ? mark('markDone', 'CLOSED', true) : (
+        <ConfirmButton label={t('guide.journey.inbound.markDone')} title={t('guide.journey.inbound.finishShort')} body={t('guide.journey.inbound.finishShortBody')} disabled={disabled} onConfirm={() => onStatus('CLOSED')} />
+      )}
+      {status === 'ARRIVED' && receiptProgress !== 'FULL' ? receive : null}
+    </Journey>
   )
 }
 
@@ -168,11 +212,14 @@ function StatusControl({ shipment, disabled, onChange }: { readonly shipment: In
   const [date, setDate] = useState(today)
   const dated = status === 'IN_TRANSIT' || status === 'ARRIVED'
   return (
-    <div className="form-grid">
-      <SelectField label={t('operations.inbound.changeStatus')} value={status} onChange={(value) => setStatus(value as InboundStatus)} options={choices.map((value) => ({ value, label: t(`operations.inbound.statuses.${value}`) }))} />
-      {dated ? <TextField type="date" label={t('operations.inbound.statusDate')} value={date} onChange={setDate} /> : null}
-      <div className="field field--end"><button type="button" className="button" disabled={disabled} onClick={() => onChange(status, dated ? date : undefined)}>{t('operations.inbound.apply')}</button></div>
-    </div>
+    <details className="disclosure journey__other">
+      <summary>{t('operations.inbound.changeStatus')}</summary>
+      <div className="journey__action">
+        <SelectField label={t('operations.common.status')} value={status} onChange={(value) => setStatus(value as InboundStatus)} options={choices.map((value) => ({ value, label: t(`operations.inbound.statuses.${value}`) }))} />
+        {dated ? <TextField type="date" label={t('operations.inbound.statusDate')} value={date} onChange={setDate} /> : null}
+        <button type="button" className="button" disabled={disabled} onClick={() => onChange(status, dated ? date : undefined)}>{t('operations.inbound.apply')}</button>
+      </div>
+    </details>
   )
 }
 

@@ -1,32 +1,39 @@
 import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { hrefFor } from '../../app/routes'
+import { hrefFor, hrefForNew } from '../../app/routes'
 import { useAppRuntime } from '../../app/runtime'
 import { navigateTo } from '../../app/useRoute'
 import { INBOUND_STATUSES, type InboundShipmentSummary } from '../../cloud'
 import type { SupportedLocale } from '../../i18n'
 import { formatInstant } from '../../i18n/format'
 import { SelectField } from '../../ui/Field'
-import { DocumentList, StatusTag } from '../shared/DocumentList'
+import { DocumentList, ProgressMark, StatusTag } from '../shared/DocumentList'
 import { FailureBanner } from '../shared/DocumentParts'
 import { formatDate } from '../shared/exactFormat'
+import { PageHeading } from '../shared/MasterDataPage'
 import { useAction, useLoaded } from '../shared/useDocuments'
 import { linesLeftToShip } from './shipmentLines'
 
 const OPEN = ['PLANNED', 'IN_TRANSIT', 'IN_CUSTOMS', 'ARRIVED'] as const
 
-export function InboundScreen({ locale }: { readonly locale: SupportedLocale }) {
+export function InboundScreen({ locale, creating }: { readonly locale: SupportedLocale; readonly creating: boolean }) {
   const { t } = useTranslation()
   const { gateway, organization, organizationLocked } = useAppRuntime()
-  const [creating, setCreating] = useState(false)
   const load = useCallback(() => gateway.operations.listInboundShipments(organization.id), [gateway, organization.id])
   const list = useLoaded(load)
 
+  if (creating) {
+    return (
+      <div className="page">
+        <PageHeading title={t('operations.inbound.new')} subtitle={t('operations.inbound.subtitle')} back={{ href: hrefFor('inbound'), label: t('operations.common.backToList') }} />
+        <NewShipmentCard locale={locale} onCancel={() => navigateTo(hrefFor('inbound'))} />
+      </div>
+    )
+  }
   return (
     <DocumentList<InboundShipmentSummary>
       title={t('operations.inbound.title')} subtitle={t('operations.inbound.subtitle')} emptyTitle={t('operations.inbound.empty')} emptyBody={t('operations.inbound.emptyBody')} list={list} locale={locale}
-      notice={creating ? <NewShipmentCard locale={locale} onCancel={() => setCreating(false)} /> : undefined}
-      action={<button type="button" className="button button--primary" disabled={organizationLocked || creating} onClick={() => setCreating(true)}>{t('operations.inbound.new')}</button>}
+      action={<button type="button" className="button button--primary" disabled={organizationLocked} onClick={() => navigateTo(hrefForNew('inbound'))}>{t('operations.inbound.new')}</button>}
       searchFields={(shipment) => [shipment.code, shipment.supplierName, shipment.purchaseOrderCode, shipment.reference, shipment.trackingRef, shipment.carrier]}
       statuses={INBOUND_STATUSES} openStatuses={OPEN} statusOf={(shipment) => shipment.status} statusLabel={(status) => t(`operations.inbound.statuses.${status}`)}
       columns={[
@@ -34,7 +41,7 @@ export function InboundScreen({ locale }: { readonly locale: SupportedLocale }) 
         { header: t('operations.order.supplier'), cell: (shipment) => <>{shipment.supplierName}{shipment.trackingRef === undefined ? null : <span className="table__secondary">{shipment.trackingRef}</span>}</> },
         { header: t('operations.inbound.order'), cell: (shipment) => (shipment.purchaseOrderId === undefined ? '—' : <a href={hrefFor('purchases', shipment.purchaseOrderId)}>{shipment.purchaseOrderCode}</a>) },
         { header: t('operations.inbound.eta'), cell: (shipment) => formatDate(shipment.actualArrivalDate ?? shipment.eta, locale) },
-        { header: t('operations.inbound.received'), cell: (shipment) => t(`operations.common.progress.${shipment.receiptProgress}`) },
+        { header: t('operations.inbound.received'), cell: (shipment) => <ProgressMark progress={shipment.receiptProgress} /> },
         { header: t('operations.common.status'), cell: (shipment) => <StatusTag status={shipment.status} label={t(`operations.inbound.statuses.${shipment.status}`)} /> },
       ]}
     />
@@ -62,7 +69,6 @@ function NewShipmentCard({ locale, onCancel }: { readonly locale: SupportedLocal
   })
   return (
     <section className="card">
-      <div className="card__header"><h2 className="card__title">{t('operations.inbound.new')}</h2></div>
       <div className="card__body">
         <FailureBanner failure={orders.failure ?? action.failure} onRetry={orders.failure === undefined ? undefined : orders.reload} />
         {orders.data !== undefined && orders.data.shippable.length === 0 ? (

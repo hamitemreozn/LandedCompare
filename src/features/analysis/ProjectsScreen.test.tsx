@@ -26,7 +26,7 @@ async function enter(label: string | RegExp, text: string): Promise<void> {
   await harness.user.clear(input)
   await harness.user.type(input, text)
 }
-const tab = (name: string) => harness.user.click(within(screen.getByRole('group', { name: 'Proje bölümleri' })).getByRole('button', { name }))
+const tab = (name: string) => harness.user.click(within(screen.getByRole('group', { name: 'Projenin adımları' })).getByRole('button', { name: new RegExp(`^${name} `) }))
 const save = () => harness.user.click(screen.getByRole('button', { name: 'Kaydet' }))
 
 async function addNeedleAndSuppliers(): Promise<void> {
@@ -62,7 +62,7 @@ describe('projects', () => {
     await tab('Karşılaştırma')
 
     // 1: 50.00. 2: 40.00 + 15.00 freight = 55.00 — the cheaper price is not the cheaper purchase.
-    expect(screen.getByText('Tedarikçi 1 en düşük toplam maliyete sahip: 50,00 USD.')).toBeInTheDocument()
+    expect(screen.getByText('Tedarikçi 1 en ucuza geliyor: 50,00 USD.')).toBeInTheDocument()
     expect(screen.getByText('En düşük mal bedeline sahip tedarikçi, en düşük Toplam İthal Maliyetine sahip değil.')).toBeInTheDocument()
     const second = screen.getByRole('row', { name: /Tedarikçi 2/ })
     expect(within(second).getByText('55,00 USD')).toBeInTheDocument()

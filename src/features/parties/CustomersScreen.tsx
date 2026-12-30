@@ -8,7 +8,7 @@ import { CustomerForm } from './PartyForm'
 import { listCustomers, setCustomerActive } from './partyService'
 import { listCustomerStatuses } from './customerStatusService'
 
-export function CustomersScreen({ locale }: { readonly locale: SupportedLocale }) {
+export function CustomersScreen({ locale, recordId, creating }: { readonly locale: SupportedLocale; readonly recordId?: string; readonly creating: boolean }) {
   const { t } = useTranslation()
   const { gateway, organization } = useAppRuntime()
   const [statuses, setStatuses] = useState<readonly CustomerStatusRecord[]>([])
@@ -38,6 +38,9 @@ export function CustomersScreen({ locale }: { readonly locale: SupportedLocale }
   return (
     <PartyScreen<CustomerRecord>
       locale={locale}
+      route="customers"
+      recordId={recordId}
+      creating={creating}
       title={t('customer.title')}
       subtitle={t('customer.subtitle')}
       newLabel={t('customer.newCustomer')}

@@ -12,10 +12,12 @@ import { useAppRuntime } from '../../app/runtime'
 import type { ProjectDocument } from '../../cloud'
 import type { SupportedLocale } from '../../i18n'
 import { Banner } from '../../ui/Feedback'
+import { Icons } from '../../ui/icons'
 import { SelectField, TextAreaField, TextField } from '../../ui/Field'
 import { currencyOptions, suggestedMinorUnit } from '../shared/currencies'
 import { FailureBanner, LoadingCard } from '../shared/DocumentParts'
 import { PageHeading } from '../shared/MasterDataPage'
+import { SaveBar } from '../shared/SaveBar'
 import { useUnsavedGuard } from '../shared/useUnsavedGuard'
 import { ComparisonSection } from './ComparisonSection'
 import { CostsSection } from './CostsSection'
@@ -56,7 +58,7 @@ export function ProjectEditor({ projectId, locale }: { readonly projectId: strin
     const problem = failure ?? referenceFailure
     return (
       <div className="page">
-        <PageHeading title={t('analysis.one')} subtitle={t('analysis.subtitle')} action={<a className="button" href={hrefFor('analysis')}>{t('analysis.backToList')}</a>} />
+        <PageHeading title={t('analysis.one')} back={{ href: hrefFor('analysis'), label: t('analysis.backToList') }} />
         {problem === undefined ? <LoadingCard /> : <FailureBanner failure={problem} onRetry={() => { load(); reloadReferences() }} />}
       </div>
     )
@@ -125,29 +127,30 @@ function LoadedProject({ project, references, locale, tab, onTab, onStored, onRe
     }
   }
 
+  const { requirements, quotes, additionalCosts, exchangeRates } = reading.content
+  const priced = quotes.filter((quote) => quote.items.length > 0).length
+  const filled = (count: number, note: string) => ({ done: count > 0, note: count > 0 ? note : t('analysis.tabs.todo') })
+  const progress: Readonly<Record<Tab, { readonly done: boolean; readonly note: string }>> = {
+    requirements: filled(requirements.length, t('analysis.tabs.requirementsNote', { count: requirements.length })),
+    quotes: filled(priced, t('analysis.tabs.quotesNote', { count: priced })),
+    costs: filled(additionalCosts.length + exchangeRates.length, t('analysis.tabs.costsNote', { costs: additionalCosts.length, rates: exchangeRates.length })),
+    comparison: { done: false, note: t('analysis.tabs.comparisonNote') },
+  }
+
   const section: SectionProps = { draft, change: setDraft, references, errorAt, locale }
   const customCurrency = !(BUILT_IN_CURRENCIES as readonly string[]).includes(draft.baseCurrency)
 
   return (
     <div className="page">
-      <header className="page__header">
-        <div className="page__heading">
-          <h1 className="page__title">{project.name}</h1>
-          <p className="page__subtitle" role="status">{dirty ? t('analysis.unsaved') : t('analysis.saved')}</p>
-        </div>
-        <div className="row">
-          <button type="button" className="button" onClick={() => guard.leave(hrefFor('analysis'))}>{t('analysis.backToList')}</button>
-          <button type="button" className="button button--primary" disabled={busy || organizationLocked || !dirty} onClick={() => void save()}>
-            {busy ? t('common.saving') : t('common.save')}
-          </button>
-        </div>
-      </header>
+      <PageHeading title={project.name} subtitle={dirty ? undefined : t('analysis.saved')} back={{ href: hrefFor('analysis'), label: t('analysis.backToList') }} />
 
       <FailureBanner failure={failure} title={t('form.saveFailed')} onReload={onReload} />
       {attempted && errorPaths.length > 0 ? <Banner tone="danger" label={t('form.saveFailed')}>{t('analysis.fixErrors', { count: errorPaths.length })}</Banner> : null}
       {project.active ? null : <Banner tone="info" label={t('common.inactive')}>{t('analysis.inactiveProject')}</Banner>}
 
-      <section className="card"><div className="card__body"><div className="form-grid">
+      <details className="disclosure" open={(attempted && errorPaths.some((path) => sectionOfError(path) === 'header')) || undefined}>
+        <summary>{t('analysis.tabs.settings')} <span className="text-muted">{draft.baseCurrency}</span></summary>
+        <div className="form-grid">
         <TextField label={t('analysis.name')} required value={draft.name} error={errorAt('name')} onChange={(name) => setDraft((current) => ({ ...current, name }))} />
         <SelectField
           label={t('analysis.baseCurrency')} hint={t('analysis.baseCurrencyHint')} value={draft.baseCurrency} options={currencyOptions(locale, draft.baseCurrency)}
@@ -159,12 +162,15 @@ function LoadedProject({ project, references, locale, tab, onTab, onStored, onRe
             error={errorAt('baseMinorUnit')} onChange={(baseMinorUnit) => setDraft((current) => ({ ...current, baseMinorUnit }))} />
         ) : null}
         <TextAreaField label={t('analysis.note')} rows={1} value={draft.note} onChange={(note) => setDraft((current) => ({ ...current, note }))} />
-      </div></div></section>
+        </div>
+      </details>
 
-      <div className="segmented segmented--tabs" role="group" aria-label={t('analysis.tabs.label')}>
-        {TABS.map((candidate) => (
-          <button key={candidate} type="button" className="segmented__option" aria-pressed={tab === candidate} onClick={() => onTab(candidate)}>
-            {t(`analysis.tabs.${candidate}`)}
+      <div className="steps" role="group" aria-label={t('analysis.tabs.label')}>
+        {TABS.map((candidate, index) => (
+          <button key={candidate} type="button" className="steps__option" aria-pressed={tab === candidate} data-done={progress[candidate].done} onClick={() => onTab(candidate)}>
+            <span className="steps__number" aria-hidden="true">{progress[candidate].done ? <Icons.check size={15} strokeWidth={2.5} /> : index + 1}</span>
+            <span className="steps__label">{t(`analysis.tabs.${candidate}`)}</span>{' '}
+            <span className="steps__note">{progress[candidate].note}</span>
           </button>
         ))}
       </div>
@@ -173,6 +179,7 @@ function LoadedProject({ project, references, locale, tab, onTab, onStored, onRe
         : tab === 'quotes' ? <QuotesSection {...section} />
           : tab === 'costs' ? <CostsSection {...section} />
             : <ComparisonSection reading={reading} dirty={dirty} project={project} references={references} locale={locale} />}
+      {dirty ? <SaveBar text={t('analysis.unsaved')} busy={busy} disabled={organizationLocked} onSave={() => void save()} /> : null}
       {guard.dialog}
     </div>
   )

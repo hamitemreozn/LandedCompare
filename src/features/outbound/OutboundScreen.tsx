@@ -1,7 +1,8 @@
-import { useCallback, useState } from 'react'
+import { useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
-import { hrefFor } from '../../app/routes'
+import { hrefFor, hrefForNew } from '../../app/routes'
 import { useAppRuntime } from '../../app/runtime'
+import { navigateTo } from '../../app/useRoute'
 import type { OutboundShipmentSummary } from '../../cloud'
 import type { SupportedLocale } from '../../i18n'
 import { DocumentList, StatusTag } from '../shared/DocumentList'
@@ -12,18 +13,17 @@ import { OutboundShipmentForm } from './OutboundShipmentForm'
 const STATUSES = ['DRAFT', 'DISPATCHED', 'DELIVERED', 'CANCELLED'] as const
 const OPEN = ['DRAFT', 'DISPATCHED'] as const
 
-export function OutboundScreen({ locale }: { readonly locale: SupportedLocale }) {
+export function OutboundScreen({ locale, creating }: { readonly locale: SupportedLocale; readonly creating: boolean }) {
   const { t } = useTranslation()
   const { gateway, organization, organizationLocked } = useAppRuntime()
-  const [creating, setCreating] = useState(false)
   const load = useCallback(() => gateway.operations.listOutboundShipments(organization.id), [gateway, organization.id])
   const list = useLoaded(load)
-  if (creating) return <OutboundShipmentForm locale={locale} onCancel={() => setCreating(false)} />
+  if (creating) return <OutboundShipmentForm locale={locale} onCancel={() => navigateTo(hrefFor('outbound'))} />
 
   return (
     <DocumentList<OutboundShipmentSummary>
       title={t('operations.outbound.title')} subtitle={t('operations.outbound.subtitle')} emptyTitle={t('operations.outbound.empty')} emptyBody={t('operations.outbound.emptyBody')} list={list} locale={locale}
-      action={<button type="button" className="button button--primary" disabled={organizationLocked} onClick={() => setCreating(true)}>{t('operations.outbound.new')}</button>}
+      action={<button type="button" className="button button--primary" disabled={organizationLocked} onClick={() => navigateTo(hrefForNew('outbound'))}>{t('operations.outbound.new')}</button>}
       searchFields={(shipment) => [shipment.code, shipment.customerName, shipment.recipientNote, shipment.reference, shipment.carrier]}
       statuses={STATUSES} openStatuses={OPEN} statusOf={(shipment) => shipment.status} statusLabel={(status) => t(`operations.outbound.statuses.${status}`)}
       columns={[

@@ -85,7 +85,7 @@ export function QuotesSection({ draft, change, references, errorAt, locale }: Se
         <section className="card">
           <div className="card__header">
             <h2 className="card__title">{t('analysis.offer.details')}</h2>
-            <div className="row">
+            <div className="row row--end">
               <CellSelect label={t('analysis.offer.detailsFor')} value={current.supplierId} onChange={setSelected}
                 options={draft.offers.map((offer) => ({ value: offer.supplierId, label: nameOf(offer.supplierId) }))} />
               <button type="button" className="button button--small button--ghost" onClick={() => setRemoving(current.supplierId)}>{t('analysis.offer.removeSupplier')}</button>

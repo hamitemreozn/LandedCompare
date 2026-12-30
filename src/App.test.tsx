@@ -71,7 +71,8 @@ describe('the boot gate', () => {
     await screen.findByText('Uygulama açılamadı')
 
     const buttons = screen.getAllByRole('button').map((button) => button.textContent)
-    expect(buttons).toEqual(['Yeniden Dene'])
+    // The language can be changed before anything has opened.
+    expect(buttons).toEqual(['TR', 'EN', 'Yeniden Dene'])
 
     view.unmount()
   })
@@ -84,7 +85,7 @@ describe('the boot gate', () => {
     await screen.findByText('Uygulama açılamadı')
 
     const buttons = screen.getAllByRole('button').map((button) => button.textContent)
-    expect(buttons).toEqual(['Çıkış yap', 'Yeniden Dene'])
+    expect(buttons).toEqual(['TR', 'EN', 'Çıkış yap', 'Yeniden Dene'])
 
     await user.click(screen.getByRole('button', { name: 'Çıkış yap' }))
     expect(await screen.findByRole('heading', { name: 'Giriş yap' })).toBeInTheDocument()
@@ -197,21 +198,10 @@ describe('the application shell', () => {
 })
 
 describe('the dashboard', () => {
-  it('identifies the cloud database as the authoritative source', async () => {
-    harness = await renderApp()
-    expect(screen.getByText('PostgreSQL bulut veritabanı')).toBeInTheDocument()
-    expect(within(screen.getByRole('main')).getByText('Test Company')).toBeInTheDocument()
-  })
-
   it('counts persisted records, and updates after a record is added', async () => {
     harness = await renderApp()
-
-    // Scoped to the content region: the navigation rail also has a link
-    // whose name starts with "Ürün".
-    await waitFor(() => {
-      const products = within(screen.getByRole('main')).getByRole('link', { name: /^Ürün/ })
-      expect(within(products).getByText('0')).toBeInTheDocument()
-    })
+    const main = () => within(screen.getByRole('main'))
+    expect(await main().findByRole('link', { name: '0 ürün' })).toHaveAttribute('href', '#/products')
 
     await goTo(harness, 'Ürünler', 'Ürünler')
     await harness.user.click(await screen.findByRole('button', { name: 'Yeni Ürün' }))
@@ -222,17 +212,16 @@ describe('the dashboard', () => {
     await screen.findByText('DSH-1')
 
     await goTo(harness, 'Genel Bakış', 'Genel Bakış')
-    await waitFor(() => {
-      const products = within(screen.getByRole('main')).getByRole('link', { name: /^Ürün/ })
-      expect(within(products).getByText('1')).toBeInTheDocument()
-    })
-    expect(screen.getByText('Gösterge ürünü')).toBeInTheDocument()
+    expect(await main().findByRole('link', { name: '1 ürün' })).toBeInTheDocument()
   })
 
-  it('reports the active company and role', async () => {
+  it('says on the company screen which company this is, the role in it, and where the data is', async () => {
     harness = await renderApp()
-    expect(within(screen.getByRole('main')).getByText('Test Company')).toBeInTheDocument()
-    expect(within(screen.getByRole('main')).getByText('OWNER')).toBeInTheDocument()
+    await goTo(harness, 'Şirket', 'Şirket')
+    const main = within(screen.getByRole('main'))
+    expect(main.getByText('Test Company')).toBeInTheDocument()
+    expect(main.getAllByText('Sahip').length).toBeGreaterThan(0)
+    expect(main.getByText('Bulutta, bütün kullanıcılar için ortak. Bu bilgisayarda tutulmaz.')).toBeInTheDocument()
   })
 
   it('shows who is signed in, and into which company, in the shell on every screen', async () => {

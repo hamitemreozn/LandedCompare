@@ -5,6 +5,7 @@ import { ADJUSTMENT_REASONS, MANUAL_MOVEMENT_TYPES, type AdjustmentReason, type 
 import { parseExactDecimal } from '../../domain/monetary/decimal'
 import type { SupportedLocale } from '../../i18n'
 import { SelectField, TextField } from '../../ui/Field'
+import { KeepDraft } from '../shared/KeepDraft'
 import { FailureBanner } from '../shared/DocumentParts'
 import { formatExact } from '../shared/exactFormat'
 import { readExact } from '../shared/exactInput'
@@ -61,6 +62,7 @@ export function MovementForm({ stock, movements, locale, onDone, onCancel }: {
 
   return (
     <form className="card" noValidate onSubmit={submit}>
+      <KeepDraft draft={[type, quantity, occurredOn, reason, note, line]} />
       <div className="card__header"><h2 className="card__title">{t('operations.stock.newMovement')}</h2></div>
       <div className="card__body">
         <FailureBanner failure={action.failure} title={t('form.saveFailed')} />
@@ -113,6 +115,7 @@ export function StockCountForm({ stock, locale, onDone, onReload, onCancel }: {
 
   return (
     <form className="card" noValidate onSubmit={submit}>
+      <KeepDraft draft={[counted, occurredOn, note]} />
       <div className="card__header"><h2 className="card__title">{t('operations.stock.count')}</h2></div>
       <div className="card__body">
         <FailureBanner failure={action.failure} title={t('form.saveFailed')} onReload={onReload} />

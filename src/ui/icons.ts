@@ -3,9 +3,7 @@
  * keyed by product concept rather than by the upstream icon's own name.
  * Screens import `Icons.dashboard`, not `LayoutDashboard` — so the mapping
  * from concept to glyph lives in exactly one place and can change without
- * touching call sites. Nothing in the existing navigation uses these yet
- * (Phase 12.7 wires the shell); this establishes the convention other
- * primitives and Phase 12.7 build on. See docs/DESIGN_SYSTEM.md.
+ * touching call sites. See docs/DESIGN_SYSTEM.md.
  *
  * All icon-only controls must carry an accessible name (`aria-label` on the
  * control, not on the icon) — the icon itself is always decorative.
@@ -16,7 +14,6 @@ import {
   Truck,
   Users,
   UserCog,
-  FileText,
   ShoppingCart,
   Boxes,
   ArrowDownToLine,
@@ -38,6 +35,14 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Check,
+  ArrowLeft,
+  ArrowRight,
+  CircleHelp,
+  ClipboardCheck,
+  Clock,
+  Hourglass,
+  Scale,
+  TriangleAlert,
 } from 'lucide-react'
 
 export const Icons = {
@@ -46,7 +51,7 @@ export const Icons = {
   suppliers: Truck,
   customers: Users,
   customerStatuses: UserCog,
-  quotes: FileText,
+  quotes: Scale,
   purchasing: ShoppingCart,
   inventory: Boxes,
   inbound: ArrowDownToLine,
@@ -68,6 +73,14 @@ export const Icons = {
   collapseSidebar: PanelLeftClose,
   expandSidebar: PanelLeftOpen,
   check: Check,
+  back: ArrowLeft,
+  go: ArrowRight,
+  help: CircleHelp,
+  count: ClipboardCheck,
+  late: Clock,
+  draft: Hourglass,
+  compare: Scale,
+  short: TriangleAlert,
 } as const
 
 export type IconName = keyof typeof Icons

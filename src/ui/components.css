@@ -1,19 +1,14 @@
 /*
- * The Phase 9 component styles.
+ * The component styles, by hand. Rules that run through the whole file:
  *
- * A small, hand-written system rather than a component framework. The
- * dependency budget for this phase is deliberately near zero, and the surfaces
- * that exist — a navigation rail, a list with a toolbar, a form, a couple of
- * banners — are the ones a framework would have needed configuring for anyway.
- *
- * Two rules run through the whole file:
- *
- * - **Focus is always visible.** Every interactive element declares its own
- *   `:focus-visible` ring; nothing relies on the user-agent outline surviving a
- *   `border` override.
- * - **Colour never carries meaning alone.** Every status that is coloured also
- *   carries a word, and every banner carries its own label. A row is not
- *   "inactive" because it is grey; it is inactive because it says so.
+ * - **Focus is always visible.** One `:focus-visible` rule serves every
+ *   control; nothing relies on the user-agent outline surviving an override.
+ * - **Colour never carries meaning alone.** Every coloured status is a word
+ *   with a dot beside it, and every banner names itself.
+ * - **Lines before boxes.** The page is one white sheet. A section is set off
+ *   by space and a hairline; only what floats over the page casts a shadow.
+ * - **One mark.** The gold dot says where to look: where the goods are, or where
+ *   something waits. It is used for nothing else.
  */
 
 /* ── Base ──────────────────────────────────────────────────────────────── */
@@ -49,6 +44,10 @@ figure {
   margin: 0;
 }
 
+strong {
+  font-weight: var(--weight-semibold);
+}
+
 :where(button, input, select, textarea) {
   font: inherit;
   color: inherit;
@@ -56,6 +55,21 @@ figure {
 
 :where(a) {
   color: var(--accent-strong);
+  text-decoration-color: var(--border-strong);
+  text-underline-offset: 0.2em;
+}
+
+:where(a:hover) {
+  text-decoration-color: currentColor;
+}
+
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: var(--mark-halo);
 }
 
 /* ── App shell ─────────────────────────────────────────────────────────── */
@@ -66,10 +80,7 @@ figure {
   min-height: 100vh;
 }
 
-/* Round 3, §3: collapsing frees more than the rail's own width — the content
-   column's own ceiling rises too (`--content-max`, `src/ui/tokens.css`), so
-   the gained horizontal room is actually usable on wide displays and not
-   just re-centred into the same-width page. */
+/* Collapsing frees more than the rail's own width: the content may grow too. */
 .shell:has(.sidebar--collapsed) {
   grid-template-columns: var(--sidebar-width-collapsed) minmax(0, 1fr);
   --content-max: 1600px;
@@ -77,42 +88,47 @@ figure {
 
 @media (prefers-reduced-motion: no-preference) {
   .shell {
-    transition: grid-template-columns 160ms ease;
+    transition: grid-template-columns 180ms ease;
   }
 }
 
+/* The sheet lying on the paper. */
 .shell__main {
   display: flex;
   flex-direction: column;
   min-width: 0;
+  margin: var(--space-2) var(--space-2) var(--space-2) 0;
+  background: var(--surface-card);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
 }
 
-/* The scrollable content region below the topbar. Deliberately not
-   width-constrained the way `.page` is inside it — an operational table
-   needs the full column, and screens that want a narrower reading measure opt
-   into `.page`'s own `--content-max` themselves. */
 .shell__content {
   flex: 1;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.shell__content > .banner {
+  margin: var(--space-4) var(--shell-gutter) 0;
 }
 
 .sidebar {
   background: var(--surface-nav);
   color: var(--text-on-nav);
-  border-inline-end: 1px solid var(--border-nav);
   position: sticky;
   top: 0;
   height: 100vh;
 }
 
-/* The scrolling content: brand + nav. */
 .sidebar__scroll {
   display: flex;
   flex-direction: column;
-  gap: var(--space-6);
+  gap: var(--space-5);
   width: 100%;
   height: 100%;
-  padding: var(--space-6) var(--space-4) var(--space-5);
+  padding: var(--space-5) var(--space-3);
   overflow-y: auto;
 }
 
@@ -124,7 +140,8 @@ figure {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  padding-inline: var(--space-2);
+  padding-inline: var(--space-3);
+  min-height: 32px;
 }
 
 .brand__mark {
@@ -134,35 +151,41 @@ figure {
   line-height: 0;
 }
 
-/* ── Collapse handle ───────────────────────────────────────────────────── */
-/* Round 4, §9–§10: outside `.brand` and `.sidebar__scroll` entirely (a
-   sibling of `.sidebar__scroll` in `Sidebar.tsx`) — it participates in
-   neither the brand row's layout (so it can never again crowd
-   "LandedCompare" into an ellipsis) nor the nav column's own width
-   calculation. `.sidebar` itself carries no padding/overflow of its own (see
-   above) specifically so this can overlap its edge without being clipped by
-   `.sidebar__scroll`'s scroll container. A light `--surface-elevated` disc,
-   not a dark control on the dark rail (Round 1's placement, same idea,
-   read as too easy to miss for exactly that reason) — it reads clearly
-   against both the dark sidebar and the light content it overlaps.
-   Position-fix follow-up: the absolute positioning lives on
-   `.sidebar__collapse-toggle-wrap`, not on the button itself
-   (`.sidebar__collapse-toggle`) — `Tooltip` wraps its trigger in its own
-   `position: relative` span, which would otherwise become the button's
-   containing block instead of `.sidebar`, and that span sits in normal
-   document flow after the 100vh `.sidebar__scroll`, so the button rendered
-   near the bottom of the document instead of the sidebar's edge. See
-   `Sidebar.tsx`'s inline comment at this markup. */
+.brand__name {
+  display: block;
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+  flex: 1;
+  min-width: 0;
+}
+
+/* The positioning lives on the wrapper: `Tooltip` puts its own relative span
+   around the button, which would otherwise become its containing block. */
 .sidebar__collapse-toggle-wrap {
   position: absolute;
-  top: calc((var(--topbar-height) - 28px) / 2);
-  inset-inline-end: -14px;
+  top: calc(var(--space-2) + (var(--topbar-height) - 26px) / 2);
+  inset-inline-end: -13px;
   z-index: 10;
+  opacity: 0;
+}
+
+.sidebar:hover .sidebar__collapse-toggle-wrap,
+.sidebar__collapse-toggle-wrap:focus-within,
+.sidebar--collapsed .sidebar__collapse-toggle-wrap {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .sidebar__collapse-toggle-wrap {
+    opacity: 1;
+  }
 }
 
 .sidebar__collapse-toggle {
-  width: 28px;
-  height: 28px;
+  width: 26px;
+  height: 26px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -176,23 +199,45 @@ figure {
 }
 
 .sidebar__collapse-toggle:hover {
-  background: var(--state-row-hover);
+  color: var(--text-primary);
+  border-color: var(--border-strong);
 }
 
-.sidebar__collapse-toggle:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
+/* ── Search everything ─────────────────────────────────────────────────── */
+
+.finder-button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: var(--control-height);
+  padding-inline: var(--space-3);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--surface-card);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  text-align: start;
+  cursor: pointer;
 }
 
-.brand__name {
-  display: block;
-  font-size: var(--text-md);
-  font-weight: var(--weight-semibold);
-  letter-spacing: -0.015em;
-  line-height: 1.2;
-  flex: 1;
-  min-width: 0;
+.finder-button:hover {
+  border-color: var(--border-strong);
+  color: var(--text-primary);
 }
+
+.kbd {
+  flex: none;
+  padding: 0 0.375rem;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm);
+  font-family: inherit;
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+/* ── Navigation ────────────────────────────────────────────────────────── */
 
 .nav {
   display: flex;
@@ -204,33 +249,29 @@ figure {
 .nav__group {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: 2px;
 }
 
 .nav__heading {
   font-size: var(--text-xs);
-  font-weight: var(--weight-semibold);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-weight: var(--weight-medium);
   color: var(--text-on-nav-muted);
-  padding: var(--space-2) var(--space-3) var(--space-1);
+  padding: 0 var(--space-3) var(--space-1);
 }
 
 .nav__link {
+  position: relative;
   display: flex;
   align-items: center;
   gap: var(--space-3);
   width: 100%;
+  min-height: 38px;
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-md);
-  color: var(--text-on-nav);
+  color: var(--text-secondary);
   text-decoration: none;
   font-size: var(--text-base);
   font-weight: var(--weight-medium);
-  border: 1px solid transparent;
-  background: none;
-  text-align: start;
-  cursor: pointer;
 }
 
 .nav__icon {
@@ -246,61 +287,49 @@ figure {
 }
 
 .nav__link:hover {
-  background: rgba(255, 255, 255, 0.06);
+  background: rgba(27, 42, 85, 0.05);
+  color: var(--text-primary);
 }
 
-/* Restrained: a soft tint and a narrow accent bar, not a solid block — the
-   active row still reads as part of the same dark rail, just picked out.
-   Round 4, §8: the accent bar was `--palette-blue-500`, part of the same
-   bright-blue family the rest of the app moved off; on a dark rail, the
-   navy `--action-primary` the app moved onto would barely register against
-   `--surface-nav` (both near-black), so this reuses `--text-on-nav` (the
-   sidebar's own light on-dark colour, already frozen for this surface)
-   rather than inventing a new light-indigo token for one rule. */
 .nav__link[aria-current='page'] {
-  background: rgba(255, 255, 255, 0.1);
-  color: #ffffff;
-  box-shadow: inset 3px 0 0 var(--text-on-nav);
+  background: var(--surface-card);
+  color: var(--text-primary);
+  font-weight: var(--weight-semibold);
+  box-shadow: 0 0 0 1px var(--border-default);
 }
 
-/* F12.7-02: the dark-surface focus token, not `--focus-ring` — this outline
-   lands directly on the dark rail (`--surface-nav`), where the ordinary navy
-   ring is nearly invisible. See that token's own comment in `tokens.css`. */
-.nav__link:focus-visible {
-  outline: 2px solid var(--focus-ring-on-dark);
-  outline-offset: 2px;
+:root[data-theme='dark'] .nav__link:hover {
+  background: rgba(255, 255, 255, 0.05);
 }
 
-.nav__link--disabled {
-  color: var(--text-on-nav-muted);
-  cursor: not-allowed;
-  background: none;
+/* The working screens stand in the order goods move, and a line says so. */
+.nav__group--route .nav__link:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset-inline-start: calc(var(--space-3) + 8.5px);
+  top: calc(50% + 13px);
+  height: 14px;
+  width: 1px;
+  background: var(--border-strong);
 }
 
-.nav__link--disabled:hover {
-  background: none;
+.nav__group--route .tooltip-anchor:not(:last-child) .nav__link::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  top: calc(50% + 13px);
+  height: 14px;
+  width: 1px;
+  background: var(--border-strong);
 }
 
-/* Deliberately quiet — a disabled "coming soon" entry should read as
-   secondary information, not compete visually with real navigation. */
-.nav__soon {
-  font-size: 0.6875rem;
-  font-weight: var(--weight-normal);
-  color: var(--text-on-nav-muted);
-  opacity: 0.75;
-  background: rgba(255, 255, 255, 0.06);
-  border-radius: var(--radius-sm);
-  padding: 0 var(--space-1);
-  flex: none;
-}
-
-/* ── Collapsed desktop sidebar ─────────────────────────────────────────── */
-/* One navigation model drives both widths (`src/features/shell/Sidebar.tsx`);
-   collapsing only clips `.nav__label` the way `.visually-hidden` clips text
-   elsewhere — the label stays in the accessibility tree, so every icon-only
-   control keeps its accessible name, and `Tooltip` surfaces it on hover/focus. */
+/* Collapsing only clips the labels, so every control keeps its spoken name,
+   and `Tooltip` shows it on hover and focus. */
 .sidebar--collapsed .nav__label,
-.sidebar--collapsed .brand__name {
+.sidebar--collapsed .brand__name,
+.sidebar--collapsed .finder-button__label {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -312,44 +341,28 @@ figure {
   border: 0;
 }
 
-.sidebar--collapsed .nav__heading {
+.sidebar--collapsed .nav__heading,
+.sidebar--collapsed .finder-button .kbd {
   display: none;
 }
 
-.sidebar--collapsed .nav__link {
+.sidebar--collapsed .tooltip-anchor {
+  width: 100%;
+}
+
+.sidebar--collapsed .nav__link,
+.sidebar--collapsed .finder-button {
   justify-content: center;
   padding-inline: 0;
 }
 
-.sidebar--collapsed .nav__soon {
-  display: none;
-}
-
-/* Collapsed: just the mark, centred — the collapse handle lives outside this
-   row entirely (Round 4, §9), so there is nothing left to make room for or
-   stack underneath it. */
 .sidebar--collapsed .brand {
   justify-content: center;
   padding-inline: 0;
 }
 
 /* ── Topbar ────────────────────────────────────────────────────────────── */
-/* Phase 12.7: shell chrome that sits on the light content area — as opposed
-   to the dark, frozen-brand sidebar — begins using the Phase 12.6 semantic
-   tokens directly (`src/styles/tokens.css`) rather than the pre-12.6 names in
-   this file's own `:root` (docs/DESIGN_SYSTEM.md, "Semantic token
-   migration"). The sidebar keeps its existing `--surface-nav`/`--text-on-nav`
-   tokens: those have no new-system counterpart, being specific to a dark rail. */
-.topbar {
-  background: var(--surface-card);
-  border-bottom: 1px solid var(--border-default);
-}
 
-/* Mirrors `.page`'s own `width`/`max-width`/`margin-inline`/`padding-inline`
-   exactly — the one alignment grid Round 2, §11 asked for: whichever of the
-   two ends up narrower than `--content-max` and centred, the other does too,
-   by the same amount, so the breadcrumb and the page title share a left edge
-   at every viewport width, not just below the point `--content-max` binds. */
 .topbar__inner {
   display: flex;
   align-items: center;
@@ -370,30 +383,50 @@ figure {
   flex: 1;
 }
 
-/* Round 3, §1/§16: the collapse control left the topbar for good (see
-   `Sidebar.tsx`) — the mobile drawer trigger is the only thing left in this
-   slot, shown only under 900px (below). */
-.topbar__menu-trigger {
-  display: none;
+.topbar__menu-trigger,
+.icon-button {
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: var(--control-height);
+  height: var(--control-height);
   flex: none;
-  border: 1px solid var(--border-default);
+  border: 0;
   border-radius: var(--radius-md);
-  background: var(--surface-card);
+  background: none;
   color: var(--text-secondary);
   cursor: pointer;
 }
 
-.topbar__menu-trigger:hover {
-  background: var(--state-row-hover);
+.topbar__menu-trigger {
+  display: none;
 }
 
-.topbar__menu-trigger:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
+.topbar__menu-trigger:hover,
+.icon-button:hover {
+  background: var(--state-row-hover);
+  color: var(--text-primary);
+}
+
+.topbar__help {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 36px;
+  padding-inline: var(--space-3);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+}
+
+.topbar__help:hover,
+.topbar__help[aria-expanded='true'] {
+  background: var(--state-row-hover);
+  color: var(--text-primary);
 }
 
 /* ── Breadcrumb ────────────────────────────────────────────────────────── */
@@ -417,7 +450,6 @@ figure {
   align-items: center;
   gap: var(--space-1);
   font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
   color: var(--text-secondary);
   white-space: nowrap;
 }
@@ -436,17 +468,13 @@ figure {
 
 .breadcrumb__item--current {
   color: var(--text-primary);
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-medium);
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 /* ── Account menu ──────────────────────────────────────────────────────── */
-/* Visual Polish Round 1, §3/§4: identity, organisation, role, language and
-   sign-out moved from a permanent sidebar footer into this one top-right
-   disclosure — see `src/features/shell/AccountMenu.tsx`'s header comment for
-   why it's hand-built rather than `role="menu"`, and why the panel is
-   `hidden` rather than unmounted. */
+
 .account-menu {
   position: relative;
   flex: none;
@@ -456,10 +484,11 @@ figure {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  border: 1px solid transparent;
+  min-height: var(--control-height);
+  border: 0;
   border-radius: var(--radius-md);
   background: none;
-  padding: var(--space-1) var(--space-2);
+  padding: var(--space-1) var(--space-2) var(--space-1) var(--space-3);
   cursor: pointer;
   color: var(--text-primary);
 }
@@ -468,13 +497,6 @@ figure {
   background: var(--state-row-hover);
 }
 
-.account-menu__trigger:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
-}
-
-/* Hidden on desktop — text carries the identity there (§7); this is only the
-   narrow-viewport fallback, shown once `.account-menu__identity` hides. */
 .account-menu__icon {
   display: none;
   flex: none;
@@ -485,15 +507,14 @@ figure {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 1px;
   min-width: 0;
-  line-height: 1.2;
+  line-height: 1.25;
 }
 
 .account-menu__name {
   font-size: var(--text-sm);
   font-weight: var(--weight-semibold);
-  max-width: 160px;
+  max-width: 180px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -502,7 +523,7 @@ figure {
 .account-menu__org {
   font-size: var(--text-xs);
   color: var(--text-muted);
-  max-width: 160px;
+  max-width: 180px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -525,11 +546,11 @@ figure {
   top: calc(100% + var(--space-2));
   inset-inline-end: 0;
   z-index: 31;
-  width: 240px;
+  width: 264px;
   display: flex;
   flex-direction: column;
   padding: var(--space-2);
-  background: var(--surface-card);
+  background: var(--surface-elevated);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-lg);
@@ -544,23 +565,18 @@ figure {
 }
 
 .account-menu__summary-name {
-  margin: 0;
-  font-size: var(--text-base);
   font-weight: var(--weight-semibold);
-  color: var(--text-primary);
 }
 
 .account-menu__summary-org {
-  margin: 2px 0 0;
+  margin-top: 2px;
   font-size: var(--text-sm);
   color: var(--text-secondary);
 }
 
 .account-menu__summary-role {
-  margin: 2px 0 0;
+  margin-top: 2px;
   font-size: var(--text-xs);
-  font-weight: var(--weight-medium);
-  letter-spacing: 0.04em;
   color: var(--text-muted);
 }
 
@@ -571,7 +587,7 @@ figure {
 }
 
 .account-menu__section {
-  padding: var(--space-1) var(--space-3) var(--space-2);
+  padding: var(--space-2) var(--space-3);
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
@@ -579,8 +595,6 @@ figure {
 
 .account-menu__section-label {
   font-size: var(--text-xs);
-  font-weight: var(--weight-semibold);
-  letter-spacing: 0.04em;
   color: var(--text-muted);
 }
 
@@ -589,11 +603,11 @@ figure {
   align-items: center;
   gap: var(--space-2);
   width: 100%;
+  min-height: 38px;
   padding: var(--space-2) var(--space-3);
   border: 0;
   border-radius: var(--radius-md);
   background: none;
-  color: var(--text-primary);
   font-size: var(--text-sm);
   font-weight: var(--weight-medium);
   text-align: start;
@@ -604,17 +618,10 @@ figure {
   background: var(--state-row-hover);
 }
 
-.account-menu__item:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: -2px;
-}
-
-/* Reused inside the account menu's language section — its only remaining
-   consumer since Visual Polish Round 1 moved it off the dark sidebar. */
 .locale-switch {
   display: flex;
-  gap: var(--space-1);
-  background: var(--surface-sunken);
+  gap: 2px;
+  background: var(--state-selected-bg);
   border-radius: var(--radius-md);
   padding: 3px;
 }
@@ -625,9 +632,11 @@ figure {
   background: none;
   color: var(--text-secondary);
   border-radius: var(--radius-sm);
+  min-height: 30px;
   padding: var(--space-1) var(--space-2);
   font-size: var(--text-sm);
   font-weight: var(--weight-medium);
+  white-space: nowrap;
   cursor: pointer;
 }
 
@@ -637,13 +646,6 @@ figure {
   box-shadow: var(--shadow-sm);
 }
 
-.locale-switch__option:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 1px;
-}
-
-/* ── Mobile navigation drawer ──────────────────────────────────────────── */
-
 .shell__backdrop {
   display: none;
 }
@@ -651,10 +653,11 @@ figure {
 /* ── Page ──────────────────────────────────────────────────────────────── */
 
 .page {
+  flex: 1;
   width: 100%;
   max-width: var(--content-max);
   margin-inline: auto;
-  padding: var(--space-8) var(--shell-gutter) var(--space-16);
+  padding: var(--space-5) var(--shell-gutter) var(--space-16);
   display: flex;
   flex-direction: column;
   gap: var(--space-6);
@@ -662,30 +665,58 @@ figure {
 
 .page__header {
   display: flex;
-  align-items: flex-start;
+  align-items: flex-end;
   justify-content: space-between;
-  gap: var(--space-6);
+  gap: var(--space-4) var(--space-6);
   flex-wrap: wrap;
 }
 
 .page__heading {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: var(--space-1);
   min-width: 0;
+}
+
+.page__title-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  flex-wrap: wrap;
 }
 
 .page__title {
   font-size: var(--text-2xl);
   font-weight: var(--weight-semibold);
-  letter-spacing: -0.02em;
-  line-height: 1.15;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
 }
 
 .page__subtitle {
   color: var(--text-muted);
-  font-size: var(--text-base);
-  max-width: 62ch;
+  max-width: 68ch;
+}
+
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: var(--space-1);
+  min-height: 28px;
+  margin-inline-start: -3px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.back-link:hover {
+  color: var(--text-primary);
 }
 
 /* ── Buttons ───────────────────────────────────────────────────────────── */
@@ -696,34 +727,28 @@ figure {
   justify-content: center;
   gap: var(--space-2);
   padding: var(--space-2) var(--space-4);
-  min-height: 36px;
+  min-height: var(--control-height);
   border-radius: var(--radius-md);
   border: 1px solid var(--border-strong);
   background: var(--surface-raised);
   color: var(--text-primary);
   font-size: var(--text-base);
   font-weight: var(--weight-medium);
+  text-decoration: none;
   cursor: pointer;
   white-space: nowrap;
 }
 
 .button:hover:not(:disabled) {
-  background: var(--slate-50);
-  border-color: var(--slate-400);
-}
-
-.button:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
+  background: var(--state-row-hover);
+  border-color: var(--text-muted);
 }
 
 .button:disabled {
-  opacity: 0.55;
+  opacity: 0.5;
   cursor: not-allowed;
 }
 
-/* Round 2, §1: navy, not the interaction-blue accent — see `--cta-primary`'s
-   own comment in `src/ui/tokens.css`. */
 .button--primary {
   background: var(--cta-primary);
   border-color: var(--cta-primary);
@@ -738,51 +763,65 @@ figure {
 .button--ghost {
   background: transparent;
   border-color: transparent;
-  color: var(--accent-strong);
-  padding-inline: var(--space-2);
+  color: var(--text-secondary);
+  padding-inline: var(--space-3);
 }
 
 .button--ghost:hover:not(:disabled) {
-  background: var(--accent-50);
+  background: var(--state-row-hover);
   border-color: transparent;
+  color: var(--text-primary);
 }
 
-/* Round 2, §2: completes the hierarchy (primary/secondary/ghost/danger) at
-   the shared level. Reserved for genuinely destructive actions — nothing in
-   the current screens is reclassified onto it this pass; it's available for
-   the next one that needs it, restrained rather than alarming. */
+/* For what cannot be taken back. */
 .button--danger {
-  background: var(--surface-raised);
-  border-color: var(--red-600);
+  background: transparent;
+  border-color: transparent;
   color: var(--red-700);
 }
 
 .button--danger:hover:not(:disabled) {
   background: var(--red-100);
+  border-color: transparent;
 }
 
 .button--small {
-  min-height: 30px;
+  min-height: 32px;
   padding: var(--space-1) var(--space-3);
   font-size: var(--text-sm);
 }
 
-/* ── Cards ─────────────────────────────────────────────────────────────── */
+@media (prefers-reduced-motion: no-preference) {
+  .button,
+  .nav__link,
+  .finder-button {
+    transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+  }
+}
+
+/* ── Sections ──────────────────────────────────────────────────────────── */
 
 .card {
   background: var(--surface-raised);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
+  min-width: 0;
+}
+
+/* A list is the page itself, not something placed on it. */
+.card--plain {
+  border: 0;
+  border-radius: 0;
+  background: none;
 }
 
 .card__header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-4);
-  padding: var(--space-4) var(--space-5);
-  border-bottom: 1px solid var(--border-subtle);
+  gap: var(--space-2) var(--space-4);
+  flex-wrap: wrap;
+  padding: var(--space-5) var(--space-6) 0;
 }
 
 .card__title {
@@ -792,62 +831,26 @@ figure {
 }
 
 .card__body {
-  padding: var(--space-5);
+  padding: var(--space-5) var(--space-6) var(--space-6);
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: var(--space-5);
 }
 
-.stat-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-  gap: var(--space-4);
+p.card__body {
+  display: block;
 }
 
-.stat {
-  background: var(--surface-raised);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
-  padding: var(--space-5);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  text-align: start;
-  text-decoration: none;
-  color: inherit;
+.card__header + p.card__body {
+  padding-top: var(--space-1);
 }
 
-a.stat:hover {
-  /* A plain hover, not a selected/focus state — neutral border, not the
-     interaction-navy accent (Round 4, §7). */
-  border-color: var(--border-strong);
-  box-shadow: var(--shadow-md);
+.card--plain > .card__body {
+  padding: var(--space-3) 0 0;
 }
 
-a.stat:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
-}
-
-.stat__label {
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-  color: var(--text-muted);
-  letter-spacing: 0.01em;
-}
-
-.stat__value {
-  font-size: var(--text-3xl);
-  font-weight: var(--weight-semibold);
-  letter-spacing: -0.03em;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-}
-
-.stat__meta {
-  font-size: var(--text-sm);
-  color: var(--text-muted);
+.card__group {
+  border-top: 1px solid var(--border-subtle);
 }
 
 .detail-list {
@@ -866,18 +869,79 @@ a.stat:focus-visible {
 .detail-list__term {
   font-size: var(--text-sm);
   color: var(--text-muted);
-  margin: 0;
 }
 
 .detail-list__value {
   margin: 0;
-  font-size: var(--text-base);
   word-break: break-word;
 }
 
 .detail-list__value--mono {
   font-family: var(--font-mono);
   font-size: var(--text-sm);
+}
+
+/* Something needed now and then, folded away until it is. */
+.disclosure > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 32px;
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  list-style: none;
+  cursor: pointer;
+}
+
+.disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+
+.disclosure > summary::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  margin-inline: 3px 2px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(-45deg);
+}
+
+.disclosure[open] > summary::before {
+  transform: rotate(45deg) translate(-1px, -1px);
+}
+
+.disclosure > summary:hover {
+  color: var(--text-primary);
+}
+
+.disclosure[open] > :not(summary) {
+  margin-top: var(--space-4);
+}
+
+.card__total {
+  text-align: end;
+  font-size: var(--text-lg);
+}
+
+/* Facts that cannot be edited here, side by side. */
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-10);
+  margin: 0;
+}
+
+.facts dt {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.facts dd {
+  margin: 2px 0 0;
+  font-weight: var(--weight-medium);
 }
 
 /* ── Banners ───────────────────────────────────────────────────────────── */
@@ -887,8 +951,7 @@ a.stat:focus-visible {
   gap: var(--space-3);
   padding: var(--space-4) var(--space-5);
   border-radius: var(--radius-lg);
-  border: 1px solid var(--border-subtle);
-  background: var(--surface-raised);
+  background: var(--state-selected-bg);
   align-items: flex-start;
 }
 
@@ -900,15 +963,12 @@ a.stat:focus-visible {
 }
 
 .banner__label {
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   font-weight: var(--weight-semibold);
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
 }
 
 .banner__text {
-  font-size: var(--text-base);
-  color: var(--text-secondary);
+  color: var(--text-primary);
 }
 
 .banner__note {
@@ -916,55 +976,32 @@ a.stat:focus-visible {
   color: var(--text-muted);
 }
 
+.banner .row {
+  margin-top: var(--space-2);
+}
+
 .banner--warning {
-  background: var(--amber-100);
-  border-color: #eed9a4;
+  background: var(--status-warning-surface);
 }
 
 .banner--warning .banner__label {
-  color: var(--amber-700);
+  color: var(--status-warning-text);
 }
 
 .banner--danger {
   background: var(--red-100);
-  border-color: #efc4c4;
 }
 
 .banner--danger .banner__label {
   color: var(--red-700);
 }
 
-/* Round 4: moved off the interaction-`--accent-*` scale onto the dedicated,
-   WCAG-checked `--status-info-*` family (`styles/tokens.css`) — "info" is a
-   semantic state like warning/danger, not a shade of the app's action
-   colour, and riding on the accent scale meant this banner would have gone
-   grey along with everything else the moment that scale moved to navy. */
 .banner--info {
   background: var(--status-info-surface);
-  border-color: var(--status-info);
 }
 
 .banner--info .banner__label {
   color: var(--status-info-text);
-}
-
-.banner-stack {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-
-.advisory-strip {
-  width: 100%;
-  max-width: var(--content-max);
-  margin-inline: auto;
-  padding: var(--space-6) var(--space-8) 0;
-}
-
-@media (max-width: 900px) {
-  .advisory-strip {
-    padding: var(--space-4) var(--space-4) 0;
-  }
 }
 
 /* ── Toolbar ───────────────────────────────────────────────────────────── */
@@ -974,12 +1011,12 @@ a.stat:focus-visible {
   gap: var(--space-3);
   align-items: flex-end;
   flex-wrap: wrap;
-  padding: var(--space-4) var(--space-5);
-  border-bottom: 1px solid var(--border-subtle);
+  padding-block-end: var(--space-4);
 }
 
 .toolbar__search {
   flex: 1 1 260px;
+  max-width: 420px;
   min-width: 200px;
 }
 
@@ -987,44 +1024,53 @@ a.stat:focus-visible {
   flex: 1;
 }
 
+/* Search says what it is with its glass and its placeholder. */
+.search-input {
+  position: relative;
+}
+
+.search-input > svg {
+  position: absolute;
+  inset-inline-start: var(--space-3);
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.search-input > .input {
+  padding-inline-start: 2.375rem;
+}
+
 .segmented {
   display: inline-flex;
-  border: 1px solid var(--border-strong);
+  gap: 2px;
+  padding: 3px;
   border-radius: var(--radius-md);
-  overflow: hidden;
-  background: var(--surface-raised);
+  background: var(--surface-sunken);
+  box-shadow: inset 0 0 0 1px var(--border-subtle);
 }
 
 .segmented__option {
   border: 0;
   background: none;
-  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  padding: var(--space-1) var(--space-3);
   font-size: var(--text-sm);
   font-weight: var(--weight-medium);
   color: var(--text-secondary);
+  white-space: nowrap;
   cursor: pointer;
   min-height: 34px;
 }
 
-.segmented__option + .segmented__option {
-  border-inline-start: 1px solid var(--border-subtle);
+.segmented__option:hover {
+  color: var(--text-primary);
 }
 
-/* Round 2, §1 gave this a light selected surface with accent text instead of
-   a loud solid fill; Round 4, §5 moved the accent itself off blue (see
-   `--action-primary` in styles/tokens.css) and, separately, swapped the
-   border from that accent to the ordinary neutral `--border-strong` — a
-   "restrained neutral border", not a second navy accent competing with the
-   text colour for attention. */
 .segmented__option[aria-pressed='true'] {
   background: var(--accent-100);
   color: var(--accent-600);
-  box-shadow: inset 0 0 0 1px var(--border-strong);
-}
-
-.segmented__option:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: -2px;
 }
 
 /* ── Fields ────────────────────────────────────────────────────────────── */
@@ -1032,7 +1078,7 @@ a.stat:focus-visible {
 .field {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: 0.375rem;
   min-width: 0;
 }
 
@@ -1045,30 +1091,21 @@ a.stat:focus-visible {
   align-items: baseline;
 }
 
-/*
- * The required marker is generated content, not markup. `aria-required` on the
- * control is what assistive technology reads; this is the sighted equivalent,
- * and keeping it out of the DOM keeps it out of the label's accessible name.
- */
+/* Generated, so that it stays out of the label's spoken name; `aria-required` says it there. */
 .field__label--required::after {
-  content: ' *';
+  content: '*';
   color: var(--red-600);
-  font-weight: var(--weight-semibold);
+  margin-inline-start: -0.25rem;
 }
 
-/* The "Other unit" box that opens under the unit dropdown. */
 .field__nested {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
   padding-inline-start: var(--space-3);
-  border-inline-start: 2px solid var(--accent-100);
+  border-inline-start: 2px solid var(--border-default);
 }
 
-/*
- * A field group: a heading and a rule, not a card. Nesting cards inside the
- * form card would add two borders and a shadow to say something a line says.
- */
 .form-section {
   border: 0;
   padding: 0;
@@ -1081,26 +1118,18 @@ a.stat:focus-visible {
 
 .form-section + .form-section {
   margin-block-start: var(--space-6);
-  padding-block-start: var(--space-6);
-  border-block-start: 1px solid var(--border-subtle);
 }
 
 .form-section__title {
-  padding: 0;
-  font-size: var(--text-xs);
+  padding: 0 0 var(--space-3);
   font-weight: var(--weight-semibold);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--text-muted);
 }
 
-/* One sentence that replaces "(optional)" beside every second label. */
 .form-note {
   font-size: var(--text-sm);
   color: var(--text-muted);
 }
 
-/* The live "1 Kutu = 50 Adet" read-back under the conversion field. */
 .conversion-example {
   display: inline-flex;
   align-items: center;
@@ -1108,8 +1137,7 @@ a.stat:focus-visible {
   gap: var(--space-2);
   padding: var(--space-1) var(--space-3);
   border-radius: var(--radius-sm);
-  background: var(--accent-50);
-  border: 1px solid var(--accent-100);
+  background: var(--state-selected-bg);
   color: var(--accent-700);
   font-size: var(--text-sm);
   font-weight: var(--weight-medium);
@@ -1120,7 +1148,7 @@ a.stat:focus-visible {
 .select {
   width: 100%;
   padding: var(--space-2) var(--space-3);
-  min-height: 36px;
+  min-height: var(--control-height);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-md);
   background: var(--surface-raised);
@@ -1128,56 +1156,79 @@ a.stat:focus-visible {
   font-size: var(--text-base);
 }
 
+.input:hover:not(:disabled),
+.textarea:hover:not(:disabled),
+.select:hover:not(:disabled) {
+  border-color: var(--text-muted);
+}
+
+.input:disabled,
+.select:disabled {
+  background: var(--surface-sunken);
+  color: var(--text-muted);
+  cursor: not-allowed;
+}
+
 .textarea {
   min-height: 84px;
   resize: vertical;
 }
 
-/* Round 2, §4: the native OS-drawn arrow sat flush against the edge with no
-   reserved space, reading as "pushed too far right" next to a text input's
-   even padding. `appearance: none` drops only that arrow — the element is
-   still a real `<select>`, so click target, keyboard operation (arrows,
-   type-ahead, Enter/Space to open) and the OS's own option list are
-   untouched — and this chevron (Lucide's `chevron-down` path, `--text-secondary`
-   baked in since a CSS background-image can't read `currentColor`) replaces
-   it, inset to match the input's own padding rhythm. */
+.input[type='file'] {
+  padding: 0.3125rem;
+}
+
+.input[type='file']::file-selector-button {
+  margin-inline-end: var(--space-3);
+  padding: var(--space-1) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--state-selected-bg);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+}
+
+/* Date fields come out taller than text fields unless told. */
+.input:not(textarea) {
+  height: var(--control-height);
+}
+
+/* A real `<select>` whose arrow is drawn here, inset like the text of an input. */
 .select {
   appearance: none;
   -webkit-appearance: none;
   padding-inline-end: 2.25rem;
-  background-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='24'%20height='24'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%233c4a5e'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='m6%209%206%206%206-6'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='24'%20height='24'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%237f8798'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='m6%209%206%206%206-6'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right var(--space-3) center;
   background-size: 16px;
+  text-overflow: ellipsis;
 }
 
 .input::placeholder,
 .textarea::placeholder {
-  color: var(--slate-400);
+  color: var(--text-muted);
+  opacity: 0.85;
 }
 
 .input:focus-visible,
 .textarea:focus-visible,
 .select:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 1px;
+  outline-offset: 0;
   border-color: var(--accent-500);
 }
 
 .input[aria-invalid='true'],
-.textarea[aria-invalid='true'] {
+.textarea[aria-invalid='true'],
+.select[aria-invalid='true'] {
   border-color: var(--red-600);
 }
 
 /* ── Select (Radix) ────────────────────────────────────────────────────── */
-/* Round 3, §5–§8: `.select` above stays a real `<select>` for `UnitSelectField`
-   (see that component's header comment); everywhere else, a closed
-   `<select>` could be restyled but its OPEN popup was drawn by the OS, not
-   this stylesheet — `Select.tsx` replaces that popup with this, behaviour
-   from `@radix-ui/react-select`, every visual decision from LandedCompare's
-   own tokens. New primitive, so it draws from the Phase 12.6 semantic layer
-   (`src/styles/tokens.css`) throughout rather than the pre-12.6 names, the
-   same choice the shell made in Phase 12.7. */
+
 .select-trigger {
   display: inline-flex;
   align-items: center;
@@ -1185,14 +1236,26 @@ a.stat:focus-visible {
   gap: var(--space-2);
   width: 100%;
   padding: var(--space-2) var(--space-3);
-  min-height: 36px;
+  min-height: var(--control-height);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-md);
   background: var(--surface-elevated);
   color: var(--text-primary);
   font-family: inherit;
   font-size: var(--text-base);
+  text-align: start;
   cursor: pointer;
+}
+
+.select-trigger:hover:not([data-disabled]) {
+  border-color: var(--text-muted);
+}
+
+.select-trigger > span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .select-trigger[data-placeholder] {
@@ -1206,7 +1269,7 @@ a.stat:focus-visible {
 
 .select-trigger:focus-visible {
   outline: 2px solid var(--focus-ring);
-  outline-offset: 1px;
+  outline-offset: 0;
   border-color: var(--accent-500);
 }
 
@@ -1231,7 +1294,7 @@ a.stat:focus-visible {
 }
 
 .select-content {
-  z-index: 50;
+  z-index: 60;
   overflow: hidden;
   min-width: var(--radix-select-trigger-width);
   max-height: var(--radix-select-content-available-height);
@@ -1243,18 +1306,14 @@ a.stat:focus-visible {
 
 @media (prefers-reduced-motion: no-preference) {
   .select-content {
-    animation: select-content-in 120ms ease;
+    animation: float-in 120ms ease;
   }
 }
 
-@keyframes select-content-in {
+@keyframes float-in {
   from {
     opacity: 0;
-    transform: translateY(-2px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
+    transform: translateY(-3px);
   }
 }
 
@@ -1267,10 +1326,9 @@ a.stat:focus-visible {
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  padding: var(--space-2) var(--space-3);
+  min-height: 36px;
+  padding: var(--space-1) var(--space-3);
   border-radius: var(--radius-sm);
-  font-size: var(--text-base);
-  color: var(--text-primary);
   cursor: pointer;
   user-select: none;
 }
@@ -1313,14 +1371,12 @@ a.stat:focus-visible {
   align-items: flex-start;
   gap: var(--space-3);
   padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
   background: var(--surface-sunken);
 }
 
 .checkbox input {
-  margin: 0;
-  margin-block-start: 3px;
+  margin: 3px 0 0;
   width: 16px;
   height: 16px;
   accent-color: var(--accent-600);
@@ -1334,13 +1390,12 @@ a.stat:focus-visible {
 }
 
 .checkbox__label {
-  font-size: var(--text-base);
   font-weight: var(--weight-medium);
 }
 
 .form-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
   gap: var(--space-5);
 }
 
@@ -1348,21 +1403,58 @@ a.stat:focus-visible {
   grid-column: 1 / -1;
 }
 
-/* Round 2, §3 removed the tinted background strip; Round 3, §4 removed the
-   hairline `border-top` that replaced it too — whitespace and right
-   alignment are what separate the actions from the fields above, nothing
-   drawn. Same card surface throughout, no divider fragmenting the form. */
 .form-actions {
   display: flex;
   gap: var(--space-3);
   justify-content: flex-end;
   align-items: center;
-  padding: var(--space-4) var(--space-5);
+  padding: 0 var(--space-6) var(--space-6);
   flex-wrap: wrap;
 }
 
 .form-actions__spacer {
   flex: 1;
+}
+
+.field--end {
+  justify-content: flex-end;
+  align-items: flex-start;
+}
+
+/* Appears with the first unsaved change and stays in reach until it is saved. */
+.save-bar {
+  position: sticky;
+  bottom: var(--space-5);
+  z-index: 15;
+  align-self: center;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3) var(--space-5);
+  max-width: 100%;
+  margin-top: auto;
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-5);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  background: var(--surface-elevated);
+  box-shadow: var(--shadow-lg);
+}
+
+.save-bar__text {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .save-bar {
+    animation: rise-in 180ms ease;
+  }
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
 }
 
 /* ── Table ─────────────────────────────────────────────────────────────── */
@@ -1374,12 +1466,11 @@ a.stat:focus-visible {
 .table {
   width: 100%;
   border-collapse: collapse;
-  font-size: var(--text-base);
 }
 
 .table caption {
   text-align: start;
-  padding: var(--space-3) var(--space-5);
+  padding: 0 var(--space-6) var(--space-3);
   color: var(--text-muted);
   font-size: var(--text-sm);
 }
@@ -1387,28 +1478,40 @@ a.stat:focus-visible {
 .table th,
 .table td {
   text-align: start;
-  padding: var(--space-3) var(--space-5);
+  padding: var(--space-3) var(--space-3);
   border-bottom: 1px solid var(--border-subtle);
   vertical-align: top;
 }
 
+.card:not(.card--plain) .table :is(th, td) {
+  --edge: var(--space-6);
+}
+
+.card:not(.card--plain) .table :is(th, td):first-child {
+  padding-inline-start: var(--edge);
+}
+
+.card:not(.card--plain) .table :is(th, td):last-child {
+  padding-inline-end: var(--edge);
+}
+
+.card--plain .table :is(th, td):first-child {
+  padding-inline-start: var(--space-2);
+}
+
 .table thead th {
-  font-size: var(--text-xs);
-  font-weight: var(--weight-semibold);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-normal);
   color: var(--text-muted);
-  background: var(--slate-50);
-  border-bottom: 1px solid var(--border-strong);
   white-space: nowrap;
 }
 
-.table tbody tr:last-child td {
+.card:not(.card--plain) .table tbody tr:last-child > * {
   border-bottom: 0;
 }
 
-.table tbody tr:hover {
-  background: var(--accent-50);
+.table tbody th {
+  font-weight: var(--weight-normal);
 }
 
 .table__primary {
@@ -1420,7 +1523,7 @@ a.stat:focus-visible {
   display: block;
   font-size: var(--text-sm);
   color: var(--text-muted);
-  margin-top: 2px;
+  margin-top: 1px;
 }
 
 .table__mono {
@@ -1429,22 +1532,29 @@ a.stat:focus-visible {
   white-space: nowrap;
 }
 
-/*
- * Codes and row actions keep their own line. Letting them wrap looked tidier
- * in the abstract and worse in practice: a SKU broken across two lines is
- * harder to read back to a supplier, and an action column that reflows moves
- * the button the user was aiming at. The table scrolls horizontally instead,
- * which is what `.table-wrap` is for.
- */
+/* Codes and row actions keep their own line; a wide table scrolls instead. */
 .table__actions {
   display: flex;
-  gap: var(--space-2);
+  gap: var(--space-1);
   justify-content: flex-end;
   flex-wrap: nowrap;
+  margin-block: -4px;
 }
 
-.table td:last-child,
-.table th:last-child {
+.table__actions .button {
+  border-color: transparent;
+  background: none;
+}
+
+.table__actions .button:hover:not(:disabled) {
+  background: var(--state-selected-bg);
+}
+
+.table__actions .button--lead {
+  border-color: var(--border-strong);
+}
+
+.table:has(.table__actions) :is(td, th):last-child {
   text-align: end;
 }
 
@@ -1452,40 +1562,271 @@ a.stat:focus-visible {
   color: var(--text-muted);
 }
 
-/* ── Badge ─────────────────────────────────────────────────────────────── */
+/* The whole row opens the record; anything else in it stays its own target. */
+.table--rows tbody tr {
+  position: relative;
+}
 
+.table--rows tbody tr:hover {
+  background: var(--state-row-hover);
+}
+
+.table--rows tbody td {
+  padding-block: 0.875rem;
+}
+
+.table--rows a.table__primary {
+  text-decoration: none;
+}
+
+.table--rows a.table__primary::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.table--rows tbody tr:hover a.table__primary {
+  text-decoration: underline;
+}
+
+.table--rows a.table__primary:focus-visible {
+  outline: 0;
+}
+
+.table--rows a.table__primary:focus-visible::after {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+  border-radius: var(--radius-md);
+}
+
+.table--rows td :is(a:not(.table__primary), button) {
+  position: relative;
+  z-index: 1;
+}
+
+.table .num {
+  text-align: end;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.table--entry td,
+.table--entry tbody th {
+  padding-block: var(--space-2);
+}
+
+.table--entry :is(.input, .select) {
+  min-width: 9rem;
+}
+
+.table--entry .input--decimal {
+  min-width: 7rem;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.table--entry .table__actions,
+.table--entry td > .button--ghost {
+  min-height: var(--control-height);
+  margin-block: 0;
+  align-items: center;
+}
+
+/* Five choices and an amount: fixed shares, so that no choice is cut short by its neighbour. */
+.table--costs {
+  table-layout: fixed;
+  min-width: 65.5rem;
+}
+
+.table--costs .cell-pair {
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+}
+
+.table--costs :is(.input, .select) {
+  min-width: 0;
+}
+
+.table--costs .select {
+  padding-inline: 0.625rem 1.75rem;
+  background-position: right 0.5rem center;
+}
+
+.table--costs th:nth-child(1) {
+  width: 13%;
+}
+
+.table--costs th:nth-child(2) {
+  width: 17%;
+}
+
+.table--costs th:nth-child(3) {
+  width: 14%;
+}
+
+.table--costs th:nth-child(4) {
+  width: 24%;
+}
+
+.table--costs th:nth-child(5) {
+  width: 17%;
+}
+
+.table--costs .table__detail .form-grid {
+  max-width: 44rem;
+}
+
+.table--matrix thead th {
+  vertical-align: bottom;
+}
+
+.table--matrix thead .table__primary {
+  display: block;
+  margin-bottom: var(--space-2);
+}
+
+.table__wide {
+  min-width: 18rem;
+}
+
+.table--figures .table__primary {
+  display: inline-block;
+  min-width: 11rem;
+}
+
+.table tbody tr.table__detail,
+.table tbody tr.table__detail:hover {
+  background: var(--surface-sunken);
+}
+
+.table tbody tr.table__detail > td {
+  text-align: start;
+  padding-block: var(--space-5);
+}
+
+.cell-pair {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(8rem, 1fr);
+  gap: var(--space-2);
+}
+
+.plain-list {
+  margin: 0;
+  padding-inline-start: var(--space-5);
+}
+
+/* A short column of amounts ending in its total. */
+.ledger {
+  margin: 0;
+  max-width: 40rem;
+}
+
+.ledger > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding-block: var(--space-2);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.ledger dd {
+  margin: 0;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.ledger > div[data-muted='true'] {
+  color: var(--text-muted);
+}
+
+.ledger .ledger__total {
+  font-weight: var(--weight-semibold);
+  border-bottom: 0;
+}
+
+/* ── Status ────────────────────────────────────────────────────────────── */
+
+/* A word with a dot. The word is the status; the dot is for scanning a column. */
 .badge {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  padding: 2px var(--space-3);
-  border-radius: var(--radius-pill);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-semibold);
-  letter-spacing: 0.02em;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
   white-space: nowrap;
-  border: 1px solid transparent;
 }
 
 .badge::before {
   content: '';
-  width: 6px;
-  height: 6px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
-  background: currentColor;
+  background: var(--badge-dot, currentColor);
   flex: none;
 }
 
 .badge--active {
-  background: var(--green-100);
+  --badge-dot: var(--green-dot);
   color: var(--green-700);
-  border-color: #b9e3d1;
+}
+
+.badge--moving {
+  --badge-dot: var(--blue-dot);
+}
+
+.badge--attention {
+  --badge-dot: var(--amber-dot);
 }
 
 .badge--inactive {
-  background: var(--slate-100);
-  color: var(--slate-700);
-  border-color: var(--slate-200);
+  color: var(--text-muted);
+}
+
+.badge--inactive::before {
+  background: none;
+  box-shadow: inset 0 0 0 1.5px currentColor;
+}
+
+.badge--cancelled {
+  color: var(--text-muted);
+}
+
+.badge--cancelled::before {
+  height: 2px;
+  border-radius: 1px;
+}
+
+.progress-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  white-space: nowrap;
+}
+
+.progress-mark > span {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.progress-mark i {
+  width: 12px;
+  height: 5px;
+  background: var(--border-strong);
+}
+
+.progress-mark i:first-child {
+  border-radius: 3px 0 0 3px;
+}
+
+.progress-mark i:last-child {
+  border-radius: 0 3px 3px 0;
+}
+
+.progress-mark i[data-filled='true'] {
+  background: var(--cta-primary);
+}
+
+.progress-mark[data-progress='FULL'] i {
+  background: var(--green-dot);
 }
 
 /* ── Empty state ───────────────────────────────────────────────────────── */
@@ -1494,9 +1835,21 @@ a.stat:focus-visible {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-2);
   text-align: center;
-  padding: var(--space-16) var(--space-8);
+  padding: var(--space-12) var(--space-6);
+}
+
+/* An unstarted stretch of the route. */
+.empty::before {
+  content: '';
+  width: 72px;
+  height: 11px;
+  margin-bottom: var(--space-3);
+  background:
+    radial-gradient(circle at 5.5px 50%, var(--mark) 4px, transparent 4.5px),
+    radial-gradient(circle at calc(100% - 5.5px) 50%, transparent 3px, var(--border-strong) 3.5px 4.5px, transparent 5px),
+    repeating-linear-gradient(90deg, var(--border-strong) 0 4px, transparent 4px 8px) center / 46px 1px no-repeat;
 }
 
 .empty__title {
@@ -1511,15 +1864,15 @@ a.stat:focus-visible {
 }
 
 .empty__action {
-  margin-top: var(--space-2);
+  margin-top: var(--space-4);
 }
 
-/* ── Modal confirmation ────────────────────────────────────────────────── */
+/* ── Dialogs ───────────────────────────────────────────────────────────── */
 
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(11, 21, 36, 0.45);
+  background: rgba(10, 16, 32, 0.42);
   display: grid;
   place-items: center;
   padding: var(--space-6);
@@ -1527,14 +1880,20 @@ a.stat:focus-visible {
 }
 
 .modal {
-  background: var(--surface-raised);
+  background: var(--surface-elevated);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-lg);
   width: min(460px, 100%);
   padding: var(--space-6);
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: var(--space-2);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .modal {
+    animation: rise-in 160ms ease;
+  }
 }
 
 .modal__title {
@@ -1556,81 +1915,11 @@ a.stat:focus-visible {
   display: flex;
   gap: var(--space-3);
   justify-content: flex-end;
-  margin-top: var(--space-3);
+  flex-wrap: wrap;
+  margin-top: var(--space-4);
 }
 
-/* ── Boot screens ──────────────────────────────────────────────────────── */
-
-.boot {
-  min-height: 100vh;
-  display: grid;
-  place-items: center;
-  padding: var(--space-8);
-  background: var(--surface-app);
-}
-
-.boot__panel {
-  width: min(560px, 100%);
-  background: var(--surface-raised);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-md);
-  padding: var(--space-8);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-
-.boot__brand {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  margin-bottom: var(--space-2);
-}
-
-.boot__title {
-  font-size: var(--text-xl);
-  font-weight: var(--weight-semibold);
-  letter-spacing: -0.02em;
-}
-
-.boot__text {
-  color: var(--text-secondary);
-}
-
-.boot__code {
-  font-family: var(--font-mono);
-  font-size: var(--text-sm);
-  color: var(--text-muted);
-  background: var(--surface-sunken);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-sm);
-  padding: var(--space-2) var(--space-3);
-  align-self: flex-start;
-}
-
-.boot__spinner {
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  border: 2px solid var(--slate-200);
-  border-top-color: var(--accent-600);
-  animation: boot-spin 0.8s linear infinite;
-}
-
-@keyframes boot-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .boot__spinner {
-    animation-duration: 3s;
-  }
-}
-
-/* ── Organisation selector (Phase 12) ──────────────────────────────────── */
+/* ── Organisation selector ─────────────────────────────────────────────── */
 
 .choice-list {
   list-style: none;
@@ -1646,25 +1935,18 @@ a.stat:focus-visible {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: var(--space-1);
+  gap: 2px;
   padding: var(--space-3) var(--space-4);
   background: var(--surface-raised);
-  border: 1px solid var(--border-subtle);
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius-md);
-  font: inherit;
-  color: var(--text-primary);
-  text-align: left;
+  text-align: start;
   cursor: pointer;
 }
 
 .choice-list__option:hover {
-  border-color: var(--border-strong);
-  background: var(--accent-50);
-}
-
-.choice-list__option:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
+  border-color: var(--text-muted);
+  background: var(--state-row-hover);
 }
 
 .choice-list__name {
@@ -1703,6 +1985,16 @@ a.stat:focus-visible {
   flex-wrap: wrap;
 }
 
+/* Controls at the end of a card's heading: as wide as they need, side by side. */
+.row--end {
+  flex-wrap: nowrap;
+}
+
+.row--end select {
+  width: auto;
+  min-width: 12rem;
+}
+
 .text-muted {
   color: var(--text-muted);
 }
@@ -1711,43 +2003,41 @@ a.stat:focus-visible {
   font-size: var(--text-sm);
 }
 
+.text-danger {
+  color: var(--status-error-text);
+}
+
 /* ── Narrower screens ──────────────────────────────────────────────────── */
 
-/*
- * Below roughly a small laptop, the persistent rail stops fitting: at 244px
- * (or even the collapsed 72px) it competes with content that needs the width
- * more. Rather than compress it into a cramped permanent strip, it becomes an
- * off-canvas drawer — closed by default, opened from the topbar's menu
- * button, dismissed by Escape, the backdrop, or picking a route
- * (`src/features/shell/AppShell.tsx`). The desktop collapse preference is
- * irrelevant here: the drawer is always full navigation width while open.
- */
+/* The rail becomes a drawer, and the sheet reaches the edges. */
 @media (max-width: 900px) {
-  .shell {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
+  .shell,
   .shell:has(.sidebar--collapsed) {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  /* Re-narrows the shared gutter (§11's `--shell-gutter`) at once for both
-     `.topbar__inner` and `.page` — one token, one place to change it. */
   :root {
     --shell-gutter: var(--space-4);
+    --topbar-height: 56px;
+  }
+
+  .shell__main {
+    margin: 0;
+    border: 0;
+    border-radius: 0;
   }
 
   .topbar__menu-trigger {
     display: inline-flex;
+    margin-inline-start: calc(var(--space-2) * -1);
   }
 
   .sidebar {
     position: fixed;
     inset-block: 0;
     inset-inline-start: 0;
-    width: min(280px, 84vw);
-    height: 100vh;
-    transform: translateX(-100%);
+    width: min(300px, 86vw);
+    transform: translateX(-105%);
     z-index: 40;
     box-shadow: var(--shadow-lg);
   }
@@ -1756,14 +2046,21 @@ a.stat:focus-visible {
     transform: translateX(0);
   }
 
-  /* Collapsed labels stay visible in the drawer — collapsing is a desktop
-     rail preference, and the drawer is never the collapsed rail. */
+  .nav__link {
+    min-height: 44px;
+  }
+
+  .nav__group--route .nav__link:not(:last-child)::before {
+    height: 18px;
+  }
+
+  /* Collapsing is a preference about the desktop rail; the drawer is always whole. */
   .sidebar--collapsed .nav__label,
-  .sidebar--collapsed .brand__name {
+  .sidebar--collapsed .brand__name,
+  .sidebar--collapsed .finder-button__label {
     position: static;
     width: auto;
     height: auto;
-    padding: 0;
     margin: 0;
     overflow: visible;
     clip-path: none;
@@ -1773,23 +2070,18 @@ a.stat:focus-visible {
     display: block;
   }
 
-  .sidebar--collapsed .nav__link {
+  .sidebar--collapsed .nav__link,
+  .sidebar--collapsed .finder-button,
+  .sidebar--collapsed .brand {
     justify-content: flex-start;
     padding-inline: var(--space-3);
   }
 
-  .sidebar--collapsed .nav__soon {
-    display: inline-flex;
-  }
-
-  .sidebar--collapsed .brand {
-    justify-content: flex-start;
-    padding-inline: var(--space-2);
-  }
-
-  /* Collapsing is a desktop-rail preference; the drawer is always full
-     width, so this has nothing to do here — §11. */
   .sidebar__collapse-toggle-wrap {
+    display: none;
+  }
+
+  .finder-button .kbd {
     display: none;
   }
 
@@ -1797,39 +2089,27 @@ a.stat:focus-visible {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 32px;
-    height: 32px;
+    width: 40px;
+    height: 40px;
     flex: none;
     border: 0;
     border-radius: var(--radius-md);
-    background: rgba(255, 255, 255, 0.08);
-    color: var(--text-on-nav);
+    background: none;
+    color: var(--text-secondary);
     cursor: pointer;
-  }
-
-  .sidebar__mobile-close:hover {
-    background: rgba(255, 255, 255, 0.14);
-  }
-
-  /* F12.7-02: on the dark rail, same reasoning as `.nav__link` above. */
-  .sidebar__mobile-close:focus-visible {
-    outline: 2px solid var(--focus-ring-on-dark);
-    outline-offset: 2px;
   }
 
   .shell__backdrop {
     display: block;
     position: fixed;
     inset: 0;
-    background: rgba(11, 21, 36, 0.5);
+    background: rgba(10, 16, 32, 0.42);
     z-index: 35;
   }
 
-  /* The account trigger falls back to a plain icon — name/company/breadcrumb
-     text all compete for the same narrow row as the mobile menu trigger, and
-     Round 2, §7 ruled out an initial-letter avatar as the replacement. */
   .account-menu__identity,
-  .account-menu__caret {
+  .account-menu__caret,
+  .topbar__help-label {
     display: none;
   }
 
@@ -1837,17 +2117,26 @@ a.stat:focus-visible {
     display: inline-flex;
   }
 
+  .account-menu__trigger,
+  .topbar__help {
+    justify-content: center;
+    width: 40px;
+    min-height: 40px;
+    padding: 0;
+  }
+
   .breadcrumb__item--group {
     display: none;
   }
 
   .page {
-    padding: var(--space-6) var(--shell-gutter) var(--space-12);
+    padding: var(--space-3) var(--shell-gutter) var(--space-12);
+    gap: var(--space-5);
   }
 
   .detail-list__row {
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-1);
+    gap: 0;
   }
 }
 
@@ -1857,7 +2146,202 @@ a.stat:focus-visible {
   }
 }
 
-/* ── Phase 12.6 primitives: Tooltip, Separator ──────────────────────────── */
+/* On a phone a row of a table becomes a small card: each figure beside the
+   name of its column. `useStackedTables` copies the names onto the cells. */
+@media (max-width: 640px) {
+  .page__title {
+    font-size: var(--text-xl);
+  }
+
+  .page__header > .row,
+  .page__header > .button {
+    width: 100%;
+  }
+
+  .page__header .button {
+    flex: 1;
+  }
+
+  .card__header {
+    padding: var(--space-4) var(--space-4) 0;
+  }
+
+  .card__body {
+    padding: var(--space-4);
+  }
+
+  .form-actions {
+    padding: 0 var(--space-4) var(--space-4);
+  }
+
+  .form-actions .button {
+    flex: 1;
+  }
+
+  .form-actions__spacer {
+    display: none;
+  }
+
+  .toolbar > .field {
+    flex: 1 1 auto;
+    max-width: none;
+  }
+
+  .toolbar__search {
+    flex-basis: 100%;
+  }
+
+  .input,
+  .textarea,
+  .select,
+  .select-trigger {
+    /* Below 16px iOS zooms the page when a field takes focus. */
+    font-size: 1rem;
+  }
+
+  .table-wrap {
+    overflow-x: visible;
+  }
+
+  .table,
+  .table tbody,
+  .table tbody tr,
+  .table tbody :is(td, th) {
+    display: block;
+    width: 100%;
+  }
+
+  .table thead {
+    display: none;
+  }
+
+  .table tbody tr {
+    padding-block: var(--space-3);
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .card:not(.card--plain) .table tbody tr {
+    padding-inline: var(--space-4);
+  }
+
+  .card:not(.card--plain) .table tbody :is(td, th) {
+    --edge: 0px;
+  }
+
+  .card:not(.card--plain) .table tbody tr:last-child {
+    border-bottom: 0;
+  }
+
+  .table tbody :is(td, th),
+  .card .table tbody :is(td, th):is(:first-child, :last-child),
+  .table--rows tbody td {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0 var(--space-4);
+    min-width: 0;
+    padding: 3px 0;
+    border: 0;
+    text-align: end;
+  }
+
+  .card .table tbody :is(td, th):first-child {
+    display: block;
+    padding-bottom: var(--space-1);
+    text-align: start;
+  }
+
+  .card .table tbody td:empty {
+    display: none;
+  }
+
+  /* A row that begins with its rank says that it is one. */
+  .table--ranked tbody td:first-child:not([colspan])::before {
+    content: attr(data-label) ' ';
+    font-size: var(--text-sm);
+    color: var(--text-muted);
+  }
+
+  .table tbody :is(td, th):not(:first-child)::before {
+    content: attr(data-label);
+    font-family: var(--font-sans);
+    font-size: var(--text-sm);
+    color: var(--text-muted);
+  }
+
+  .table tbody :is(td, th) > .table__secondary {
+    flex-basis: 100%;
+  }
+
+  .table tbody td:has(> .table__actions)::before,
+  .table tbody tr.table__detail > td::before {
+    content: none;
+  }
+
+  .table tbody tr.table__detail > td {
+    display: block;
+    text-align: start;
+  }
+
+  .table__actions {
+    width: 100%;
+    margin: var(--space-2) 0 0;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .table__actions .button {
+    min-height: 40px;
+    border-color: var(--border-strong);
+  }
+
+  /* Tables of inputs: the name above the field, the field at full width. */
+  .table--costs {
+    min-width: 0;
+  }
+
+  .card .table--entry tbody :is(td, th):nth-child(n) {
+    display: block;
+    min-width: 0;
+    padding-block: var(--space-2);
+    text-align: start;
+  }
+
+  .table--entry tbody td::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 0.375rem;
+    font-size: var(--text-sm);
+    color: var(--text-muted);
+  }
+
+  .table caption:not(.visually-hidden) {
+    display: block;
+    padding-inline: var(--space-4);
+  }
+
+  .table--entry :is(.input, .select),
+  .table__wide {
+    min-width: 0;
+  }
+
+  .cell-pair {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .save-bar {
+    align-self: stretch;
+    bottom: var(--space-3);
+    padding-inline-start: var(--space-4);
+  }
+
+  .save-bar__text {
+    flex: 1;
+  }
+}
+
+/* ── Tooltip, Separator ────────────────────────────────────────────────── */
 
 .tooltip-anchor {
   position: relative;
@@ -1872,17 +2356,18 @@ a.stat:focus-visible {
   white-space: nowrap;
   padding: var(--space-1) var(--space-2);
   border-radius: var(--radius-sm);
-  background: var(--ink-900);
-  color: var(--text-on-nav);
+  background: var(--palette-indigo-900);
+  color: #ffffff;
   font-size: var(--text-xs);
   font-weight: var(--weight-medium);
-  /* No `pointer-events: none` — the tooltip must be hoverable (WCAG 1.4.13):
-     the pointer can move from the trigger onto this content without it
-     disappearing. `visibility: hidden` below is what keeps it
-     non-interactive while closed. */
+  /* No `pointer-events: none`: the pointer may move onto it without it vanishing (WCAG 1.4.13). */
   opacity: 0;
   visibility: hidden;
   z-index: 20;
+}
+
+:root[data-theme='dark'] .tooltip {
+  background: #2b3b61;
 }
 
 .tooltip[data-visible='true'] {
@@ -1890,10 +2375,6 @@ a.stat:focus-visible {
   visibility: visible;
 }
 
-/* Opens into the content area instead of above the trigger — for a trigger
-   flush against the top of the viewport (the sidebar's collapse handle),
-   where the default top placement gets clipped. See `Tooltip.tsx`'s own
-   "Placement" comment. */
 .tooltip[data-side='right'] {
   bottom: auto;
   left: calc(100% + var(--space-2));
@@ -1920,144 +2401,4 @@ a.stat:focus-visible {
   height: auto;
   width: 1px;
   align-self: stretch;
-}
-
-/* ── Document screens (Phases 13–20) ───────────────────────────────────── */
-
-/* Tables whose cells are inputs: tighter cells, controls at a usable width. */
-.table--entry td,
-.table--entry tbody th {
-  padding: var(--space-2) var(--space-3);
-}
-
-.table--entry thead th {
-  padding-inline: var(--space-3);
-}
-
-.table--entry :is(.input, .select) {
-  min-width: 9rem;
-}
-
-.table--entry .input--decimal {
-  min-width: 7rem;
-  text-align: end;
-  font-variant-numeric: tabular-nums;
-}
-
-.table tbody th {
-  font-weight: var(--weight-regular, 400);
-  text-align: start;
-}
-
-.table--matrix thead th {
-  text-transform: none;
-  letter-spacing: normal;
-  vertical-align: bottom;
-}
-
-.table--matrix thead .table__primary {
-  display: block;
-  margin-bottom: var(--space-2);
-}
-
-.table tbody tr:last-child th {
-  border-bottom: 0;
-}
-
-.table__wide {
-  min-width: 18rem;
-}
-
-/* Every figure column lines up on the right, digits under digits. */
-.table .num {
-  text-align: end;
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-
-.table tbody tr[data-lowest='true'] {
-  background: var(--status-success-surface);
-}
-
-.table tbody tr.table__detail,
-.table tbody tr.table__detail:hover {
-  background: var(--slate-50);
-}
-
-.table tbody tr.table__detail > td {
-  text-align: start;
-}
-
-.cell-pair {
-  display: grid;
-  grid-template-columns: 7rem minmax(9rem, 1fr);
-  gap: var(--space-2);
-}
-
-.card__group + .card__group {
-  border-top: 1px solid var(--border-subtle);
-}
-
-.segmented--tabs {
-  align-self: flex-start;
-  max-width: 100%;
-  overflow-x: auto;
-}
-
-.plain-list {
-  margin: var(--space-2) 0 0;
-  padding-inline-start: var(--space-5);
-}
-
-/* A short column of amounts ending in its total. */
-.ledger {
-  margin: 0;
-  max-width: 40rem;
-}
-
-.ledger > div {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--space-4);
-  padding-block: var(--space-2);
-  border-bottom: 1px solid var(--border-subtle);
-}
-
-.ledger dd {
-  margin: 0;
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-
-.ledger > div[data-muted='true'] {
-  color: var(--text-muted);
-}
-
-.ledger .ledger__total {
-  font-weight: var(--weight-semibold);
-  border-bottom: 0;
-}
-
-.table--figures .table__primary {
-  display: inline-block;
-  min-width: 11rem;
-}
-
-.field--end {
-  justify-content: flex-end;
-  align-items: flex-start;
-}
-
-.badge--attention {
-  background: var(--status-warning-surface);
-  color: var(--status-warning-text);
-}
-
-.text-danger {
-  color: var(--status-error-text);
-}
-
-.table__actions--stacked {
-  flex-direction: column;
-  align-items: flex-end;
 }

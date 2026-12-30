@@ -3,7 +3,7 @@ import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { hrefFor } from '../../app/routes'
 import { useAppRuntime } from '../../app/runtime'
-import type { StockMovement } from '../../cloud'
+import type { StockMovement, StockPosition } from '../../cloud'
 import type { SupportedLocale } from '../../i18n'
 import { formatInstant } from '../../i18n/format'
 import { EmptyState } from '../../ui/Feedback'
@@ -14,6 +14,8 @@ import { unitLabel } from '../shared/units'
 import { ConfirmButton } from '../shared/ConfirmButton'
 import { useAction, useLoaded } from '../shared/useDocuments'
 import { MovementForm, StockCountForm } from './MovementForms'
+import { Split } from './Split'
+import { INCOMING_PARTS, shelfParts } from './splitParts'
 
 const PAGE = 50
 
@@ -35,7 +37,7 @@ export function ProductStockScreen({ productId, locale }: { readonly productId: 
   if (loaded.data === undefined) {
     return (
       <div className="page">
-        <PageHeading title={t('operations.stock.title')} subtitle={t('operations.stock.subtitle')} action={<a className="button" href={hrefFor('inventory')}>{t('operations.common.backToList')}</a>} />
+        <PageHeading title={t('operations.stock.title')} back={{ href: hrefFor('inventory'), label: t('operations.common.backToList') }} />
         {loaded.failure === undefined ? <LoadingCard /> : <FailureBanner failure={loaded.failure} onRetry={loaded.reload} />}
       </div>
     )
@@ -57,26 +59,15 @@ export function ProductStockScreen({ productId, locale }: { readonly productId: 
 
   return (
     <div className="page">
-      <PageHeading title={stock.name} subtitle={`${stock.sku} · ${unit}`} action={
+      <PageHeading title={stock.name} subtitle={`${stock.sku} · ${unit}`} back={{ href: hrefFor('inventory'), label: t('operations.common.backToList') }} action={
         <div className="row">
-          <a className="button" href={hrefFor('inventory')}>{t('operations.common.backToList')}</a>
           <button type="button" className="button" disabled={organizationLocked} onClick={() => setForm('COUNT')}>{t('operations.stock.count')}</button>
           <button type="button" className="button button--primary" disabled={organizationLocked} onClick={() => setForm('MOVEMENT')}>{t('operations.stock.newMovement')}</button>
         </div>
       } />
       <FailureBanner failure={loaded.failure} onRetry={loaded.reload} />
       <FailureBanner failure={action.failure} />
-      <div className="stat-grid">
-        {(['physical', 'reserved', 'available', 'onOrder'] as const).map((figure) => (
-          <div className="stat" key={figure}>
-            <span className="stat__label">{t(`operations.stock.${figure}`)}</span>
-            <span className={figure === 'available' && stock.available.startsWith('-') ? 'stat__value text-danger' : 'stat__value'}>{formatExact(stock[figure], locale)}</span>
-            <span className="stat__meta">{figure !== 'onOrder' || stock.onOrder === '0' ? unit
-              : (['notShipped', 'inTransit', 'inCustoms', 'arrived'] as const).filter((part) => stock[part] !== '0').map((part) => `${t(`operations.stock.${part}`)}: ${formatExact(stock[part], locale)}`).join(' · ')}</span>
-          </div>
-        ))}
-      </div>
-      <p className="text-sm text-muted">{t('operations.stock.explain')}</p>
+      <Holding stock={stock} locale={locale} />
 
       {form === 'MOVEMENT' ? <MovementForm stock={stock} movements={movements} locale={locale} onDone={refresh} onCancel={() => setForm(undefined)} /> : null}
       {form === 'COUNT' ? <StockCountForm key={stock.physical} stock={stock} locale={locale} onDone={refresh} onReload={loaded.reload} onCancel={() => setForm(undefined)} /> : null}
@@ -119,6 +110,38 @@ export function ProductStockScreen({ productId, locale }: { readonly productId: 
       </section>
       {action.dialog}
     </div>
+  )
+}
+
+/** The product's position: what is on the shelf and who it is for, and where the rest of what was ordered is. */
+function Holding({ stock, locale }: { readonly stock: StockPosition; readonly locale: SupportedLocale }) {
+  const { t } = useTranslation()
+  const unit = unitLabel(stock.stockUnit, t)
+  const incoming = INCOMING_PARTS.map((kind) => ({ kind, value: stock[kind] })).filter((part) => part.value !== '0')
+  return (
+    <section className="holding" aria-label={t('operations.stock.title')}>
+      <div>
+        <p className="holding__label">{t('operations.stock.available')}</p>
+        <p className={stock.available.startsWith('-') ? 'holding__figure text-danger' : 'holding__figure'}>{formatExact(stock.available, locale)} <small>{unit}</small></p>
+        <Split parts={shelfParts(stock)} />
+        <dl className="split-key">
+          <div><dt>{t('operations.stock.physical')}</dt><dd>{formatExact(stock.physical, locale)}</dd></div>
+          <div data-part="held"><dt>{t('operations.stock.reserved')}</dt><dd>{formatExact(stock.reserved, locale)}</dd></div>
+          <div data-part="free"><dt>{t('operations.stock.available')}</dt><dd>{formatExact(stock.available, locale)}</dd></div>
+        </dl>
+      </div>
+      <div>
+        <p className="holding__label">{t('operations.stock.incoming')}</p>
+        <p className="holding__figure">{formatExact(stock.onOrder, locale)} <small>{unit}</small></p>
+        <Split parts={incoming} />
+        {incoming.length === 0 ? <p className="text-muted">{t('operations.stock.incomingNone')}</p> : (
+          <>
+            <dl className="split-key">{incoming.map(({ kind, value }) => <div key={kind} data-part={kind}><dt>{t(`operations.stock.${kind}`)}</dt><dd>{formatExact(value, locale)}</dd></div>)}</dl>
+            <p className="visually-hidden">{t('operations.stock.incomingHint')}</p>
+          </>
+        )}
+      </div>
+    </section>
   )
 }
 

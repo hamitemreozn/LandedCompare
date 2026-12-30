@@ -48,6 +48,9 @@ import { Icons } from '../../ui/icons'
 import { Tooltip } from '../../ui/Tooltip'
 import { NAV_GROUPS } from './navigation'
 
+/** The search opens with the same keys everywhere; only their name differs. */
+const SHORTCUT = /mac|iphone|ipad/i.test(navigator.platform) ? '⌘K' : 'Ctrl K'
+
 function CollapsibleTooltip({
   collapsed,
   label,
@@ -70,6 +73,7 @@ export function Sidebar({
   route,
   collapsed,
   onToggleCollapse,
+  onOpenFinder,
   mobileOpen,
   onCloseMobile,
   closeButtonRef,
@@ -78,6 +82,7 @@ export function Sidebar({
   readonly route: RouteId
   readonly collapsed: boolean
   readonly onToggleCollapse: () => void
+  readonly onOpenFinder: () => void
   readonly mobileOpen: boolean
   readonly onCloseMobile: () => void
   readonly closeButtonRef: Ref<HTMLButtonElement>
@@ -118,10 +123,18 @@ export function Sidebar({
           </button>
         </div>
 
+        <CollapsibleTooltip collapsed={collapsed} label={t('guide.finder.open')}>
+          <button type="button" className="finder-button" aria-haspopup="dialog" onClick={() => { onCloseMobile(); onOpenFinder() }}>
+            <Icons.search size={18} strokeWidth={1.75} aria-hidden="true" className="nav__icon" />
+            <span className="finder-button__label nav__label">{t('guide.finder.open')}</span>
+            <span className="kbd" aria-hidden="true">{SHORTCUT}</span>
+          </button>
+        </CollapsibleTooltip>
+
         <nav className="nav" aria-label={t('nav.primaryLabel')}>
           {NAV_GROUPS.map((group) => (
-            <div className="nav__group" key={group.headingKey}>
-              <h2 className="nav__heading">{t(group.headingKey)}</h2>
+            <div className={group.route === true ? 'nav__group nav__group--route' : 'nav__group'} key={group.id}>
+              {group.headingKey === undefined ? null : <h2 className="nav__heading">{t(group.headingKey)}</h2>}
               {group.items.map((item) => {
                 const Icon = item.icon
                 const active = route === item.id

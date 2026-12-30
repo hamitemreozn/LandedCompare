@@ -37,13 +37,13 @@ describe('interpolation and pluralization', () => {
 
   it('interpolates variables into a translated string', async () => {
     await setLocale('en')
-    expect(i18n.t('dashboard.activeOfTotal', { active: 3, total: 7 })).toBe(
-      '3 of 7 records are active',
+    expect(i18n.t('guide.home.task.lateOrder.meta', { party: 'Acme', date: '5 Jan' })).toBe(
+      'Acme · expected 5 Jan',
     )
 
     await setLocale('tr')
-    expect(i18n.t('dashboard.activeOfTotal', { active: 3, total: 7 })).toBe(
-      '7 kayıttan 3 tanesi aktif',
+    expect(i18n.t('guide.home.task.lateOrder.meta', { party: 'Acme', date: '05.01.2027' })).toBe(
+      'Acme · beklenen tarih 05.01.2027',
     )
   })
 

@@ -12,6 +12,7 @@
 
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Icons } from '../../ui/icons'
 import { Select } from '../../ui/Select'
 import { ACTIVE_FILTERS, type ActiveFilter } from './masterData'
 
@@ -24,19 +25,37 @@ export function PageHeading({
   title,
   subtitle,
   action,
+  status,
+  back,
 }: {
   readonly title: string
-  readonly subtitle: string
+  readonly subtitle?: ReactNode
   readonly action?: ReactNode
+  /** Where the record stands, beside its name. */
+  readonly status?: ReactNode
+  /** The way back to the list a record came from. A link, so that a form with unsaved changes is asked first. */
+  readonly back?: { readonly href: string; readonly label: string }
 }) {
   return (
     <header className="page__header">
       <div className="page__heading">
-        <h1 className="page__title">{title}</h1>
-        <p className="page__subtitle">{subtitle}</p>
+        {back === undefined ? null : <a className="back-link" href={back.href}><Icons.back size={15} aria-hidden="true" />{back.label}</a>}
+        <div className="page__title-row"><h1 className="page__title">{title}</h1>{status}</div>
+        {subtitle === undefined ? null : <p className="page__subtitle">{subtitle}</p>}
       </div>
       {action}
     </header>
+  )
+}
+
+/** The search box of a list. The glass and the placeholder say what it is; the name is for assistive technology. */
+export function SearchInput({ id, label, value, onChange }: { readonly id: string; readonly label: string; readonly value: string; readonly onChange: (value: string) => void }) {
+  const { t } = useTranslation()
+  return (
+    <div className="search-input toolbar__search">
+      <Icons.search size={17} aria-hidden="true" />
+      <input id={id} className="input" type="search" aria-label={label} value={value} placeholder={t('list.searchPlaceholder')} onChange={(event) => onChange(event.target.value)} />
+    </div>
   )
 }
 
@@ -69,22 +88,10 @@ export function ListToolbar({
 
   return (
     <div className="toolbar">
-      <div className="field toolbar__search">
-        <label className="field__label" htmlFor="master-search">
-          {searchLabel}
-        </label>
-        <input
-          id="master-search"
-          className="input"
-          type="search"
-          value={search}
-          placeholder={t('list.searchPlaceholder')}
-          onChange={(event) => onSearchChange(event.target.value)}
-        />
-      </div>
+      <SearchInput id="master-search" label={searchLabel} value={search} onChange={onSearchChange} />
 
       <div className="field">
-        <span className="field__label" id="master-filter-label">
+        <span className="visually-hidden" id="master-filter-label">
           {t('list.filterLabel')}
         </span>
         {/* A group of toggles rather than a <select>: three mutually exclusive
@@ -106,7 +113,7 @@ export function ListToolbar({
       </div>
 
       <div className="field">
-        <label className="field__label" htmlFor="master-sort">
+        <label className="visually-hidden" htmlFor="master-sort">
           {t('list.sortLabel')}
         </label>
         <Select

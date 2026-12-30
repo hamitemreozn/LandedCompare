@@ -10,6 +10,8 @@ import { Component, type ReactNode } from 'react'
 
 interface ErrorBoundaryProps {
   readonly fallback: (retry: () => void) => ReactNode
+  /** A failure belongs to the place it happened in: when this changes, the children get another try. */
+  readonly resetKey?: string
   readonly children: ReactNode
 }
 
@@ -22,6 +24,10 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, { readonly fail
 
   override componentDidCatch(error: unknown): void {
     console.error('a screen failed to render', error)
+  }
+
+  override componentDidUpdate(previous: ErrorBoundaryProps): void {
+    if (this.state.failed && previous.resetKey !== this.props.resetKey) this.retry()
   }
 
   private readonly retry = (): void => this.setState({ failed: false })

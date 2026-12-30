@@ -157,6 +157,7 @@ export function OrganizationScreen({ locale }: { readonly locale: SupportedLocal
             <div className="detail-list__row"><dt className="detail-list__term">{t('organization.info.name')}</dt><dd className="detail-list__value">{runtime.organization.name}</dd></div>
             <div className="detail-list__row"><dt className="detail-list__term">{t('organization.info.yourRole')}</dt><dd className="detail-list__value" data-testid="organization-role">{liveRole === null ? '—' : t(`organization.roles.${liveRole}`)}</dd></div>
             <div className="detail-list__row"><dt className="detail-list__term">{t('organization.info.yourAccess')}</dt><dd className="detail-list__value">{t(`organization.statuses.${liveRole === null ? 'DISABLED' : 'ACTIVE'}`)}</dd></div>
+            <div className="detail-list__row"><dt className="detail-list__term">{t('organization.info.data')}</dt><dd className="detail-list__value">{t('organization.info.dataWhere')}</dd></div>
             <div className="detail-list__row"><dt className="detail-list__term">{t('organization.info.id')}</dt><dd className="detail-list__value detail-list__value--mono">{runtime.organization.id}</dd></div>
           </dl>
           {runtime.choices.length > 1 ? <p className="text-muted">{t('organization.info.companies', { count: runtime.choices.length })}</p> : null}

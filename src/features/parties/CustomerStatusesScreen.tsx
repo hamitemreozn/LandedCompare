@@ -1,12 +1,16 @@
 import { useCallback, useMemo, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
+import { hrefFor, hrefForNew } from '../../app/routes'
 import { useAppRuntime } from '../../app/runtime'
+import { navigateTo } from '../../app/useRoute'
 import type { CustomerStatusRecord } from '../../cloud'
 import type { SupportedLocale } from '../../i18n'
 import { ConfirmDialog } from '../../ui/ConfirmDialog'
 import { TextField } from '../../ui/Field'
 import { Banner, EmptyState, StatusBadge } from '../../ui/Feedback'
+import { KeepDraft } from '../shared/KeepDraft'
 import { compareText } from '../shared/masterData'
+import { MissingRecord } from '../shared/DocumentParts'
 import { ListToolbar, PageHeading, ResultCount, type SortOption } from '../shared/MasterDataPage'
 import { isFormValidationError } from '../shared/formError'
 import { errorCodeOf, useDataErrorMessage } from '../shared/useDataErrorMessage'
@@ -26,10 +30,7 @@ const SORTS: Readonly<Record<string, SortComparator<CustomerStatusRecord>>> = {
   code: (a, b, locale) => compareText(a.code, b.code, locale),
 }
 
-type View =
-  | { readonly mode: 'LIST' }
-  | { readonly mode: 'CREATE' }
-  | { readonly mode: 'EDIT'; readonly record: CustomerStatusRecord }
+const ROUTE = 'customer-statuses'
 
 function StatusForm({
   existing,
@@ -78,11 +79,7 @@ function StatusForm({
 
   return (
     <form className="card" onSubmit={(event) => void submit(event)} noValidate>
-      <div className="card__header">
-        <h2 className="card__title">
-          {existing === undefined ? t('customerStatus.newStatus') : t('form.editRecord')}
-        </h2>
-      </div>
+      <KeepDraft draft={draft} />
       <div className="card__body">
         {failure !== undefined ? (
           <Banner
@@ -131,11 +128,10 @@ function StatusForm({
   )
 }
 
-export function CustomerStatusesScreen({ locale }: { readonly locale: SupportedLocale }) {
+export function CustomerStatusesScreen({ locale, recordId, creating }: { readonly locale: SupportedLocale; readonly recordId?: string; readonly creating: boolean }) {
   const { t } = useTranslation()
   const { gateway, organization, organizationLocked } = useAppRuntime()
   const describeError = useDataErrorMessage()
-  const [view, setView] = useState<View>({ mode: 'LIST' })
   const [pending, setPending] = useState<CustomerStatusRecord | undefined>()
   const [actionError, setActionError] = useState<unknown>()
   const [busy, setBusy] = useState(false)
@@ -155,18 +151,16 @@ export function CustomerStatusesScreen({ locale }: { readonly locale: SupportedL
     [t],
   )
 
-  if (view.mode !== 'LIST') {
+  const toList = () => navigateTo(hrefFor(ROUTE))
+  const existing = recordId === undefined ? undefined : list.all.find((record) => record.id === recordId)
+  if (recordId !== undefined && existing === undefined) {
+    return <MissingRecord title={t('customerStatus.title')} href={hrefFor(ROUTE)} loading={list.status === 'LOADING'} failure={list.loadError} onRetry={() => void list.reload()} />
+  }
+  if (creating || existing !== undefined) {
     return (
       <div className="page">
-        <PageHeading title={t('customerStatus.title')} subtitle={t('customerStatus.subtitle')} />
-        <StatusForm
-          existing={view.mode === 'EDIT' ? view.record : undefined}
-          onCancel={() => setView({ mode: 'LIST' })}
-          onSaved={() => {
-            setView({ mode: 'LIST' })
-            void list.reload()
-          }}
-        />
+        <PageHeading title={existing?.code ?? t('customerStatus.newStatus')} back={{ href: hrefFor(ROUTE), label: t('operations.common.backToList') }} />
+        <StatusForm existing={existing} onCancel={toList} onSaved={() => { toList(); void list.reload() }} />
       </div>
     )
   }
@@ -191,7 +185,7 @@ export function CustomerStatusesScreen({ locale }: { readonly locale: SupportedL
     <button
       type="button"
       className="button button--primary"
-      onClick={() => setView({ mode: 'CREATE' })}
+      onClick={() => navigateTo(hrefForNew(ROUTE))}
       disabled={organizationLocked}
     >
       {t('customerStatus.newStatus')}
@@ -220,7 +214,7 @@ export function CustomerStatusesScreen({ locale }: { readonly locale: SupportedL
       ) : list.all.length === 0 ? (
         <div className="card"><EmptyState title={t('customerStatus.emptyTitle')} body={t('customerStatus.emptyBody')} action={addButton} /></div>
       ) : (
-        <section className="card">
+        <section className="card card--plain">
           <ListToolbar
             search={list.search}
             onSearchChange={list.setSearch}
@@ -249,7 +243,7 @@ export function CustomerStatusesScreen({ locale }: { readonly locale: SupportedL
                     <td className="table__mono">{record.sortOrder}</td>
                     <td><StatusBadge active={record.active} activeLabel={t('common.active')} inactiveLabel={t('common.inactive')} /></td>
                     <td><div className="table__actions">
-                      <button type="button" className="button button--small" onClick={() => setView({ mode: 'EDIT', record })} disabled={organizationLocked}>{t('common.edit')}</button>
+                      <button type="button" className="button button--small" onClick={() => navigateTo(hrefFor(ROUTE, record.id))} disabled={organizationLocked}>{t('common.edit')}</button>
                       <button type="button" className="button button--small" onClick={() => setPending(record)} disabled={organizationLocked}>{record.active ? t('lifecycle.deactivate') : t('lifecycle.activate')}</button>
                     </div></td>
                   </tr>

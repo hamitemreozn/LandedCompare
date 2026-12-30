@@ -10,11 +10,14 @@
 
 import { useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { hrefFor, hrefForNew } from '../../app/routes'
 import { useAppRuntime } from '../../app/runtime'
+import { navigateTo } from '../../app/useRoute'
 import type { ProductRecord } from '../../cloud'
 import type { SupportedLocale } from '../../i18n'
 import { ConfirmDialog } from '../../ui/ConfirmDialog'
 import { Banner, EmptyState, StatusBadge } from '../../ui/Feedback'
+import { LoadingCard, MissingRecord } from '../shared/DocumentParts'
 import { compareText, compareUpdatedAtDescending } from '../shared/masterData'
 import { unitLabel } from '../shared/units'
 import { ListToolbar, PageHeading, ResultCount, type SortOption } from '../shared/MasterDataPage'
@@ -34,17 +37,18 @@ const SORTS: Readonly<Record<string, SortComparator<ProductRecord>>> = {
   updated: compareUpdatedAtDescending,
 }
 
-type View =
-  | { readonly mode: 'LIST' }
-  | { readonly mode: 'CREATE' }
-  | { readonly mode: 'EDIT'; readonly record: ProductRecord }
+const ROUTE = 'products'
 
-export function ProductsScreen({ locale }: { readonly locale: SupportedLocale }) {
+export function ProductsScreen({ locale, recordId, creating }: {
+  readonly locale: SupportedLocale
+  /** The product whose form is open. */
+  readonly recordId?: string
+  readonly creating: boolean
+}) {
   const { t } = useTranslation()
   const { gateway, organization, organizationLocked } = useAppRuntime()
   const describeError = useDataErrorMessage()
 
-  const [view, setView] = useState<View>({ mode: 'LIST' })
   const [pending, setPending] = useState<ProductRecord | undefined>(undefined)
   const [actionError, setActionError] = useState<unknown>(undefined)
   const [busy, setBusy] = useState(false)
@@ -99,19 +103,21 @@ export function ProductsScreen({ locale }: { readonly locale: SupportedLocale })
     }
   }
 
-  if (view.mode !== 'LIST') {
+  const existing = recordId === undefined ? undefined : list.all.find((record) => record.id === recordId)
+  if (recordId !== undefined && existing === undefined) {
+    return <MissingRecord title={t('product.title')} href={hrefFor(ROUTE)} loading={list.status === 'LOADING'} failure={list.loadError} onRetry={() => void list.reload()} />
+  }
+  if (creating || existing !== undefined) {
     return (
       <div className="page">
-        <PageHeading title={t('product.title')} subtitle={t('product.subtitle')} />
+        <PageHeading title={existing?.name ?? t('product.newProduct')} subtitle={existing?.sku} back={{ href: hrefFor(ROUTE), label: t('operations.common.backToList') }} />
         <ProductForm
-          existing={view.mode === 'EDIT' ? view.record : undefined}
+          existing={existing}
           locale={locale}
-          initialDraft={
-            view.mode === 'EDIT' ? productDraftFrom(view.record, locale) : EMPTY_PRODUCT_DRAFT
-          }
-          onCancel={() => setView({ mode: 'LIST' })}
+          initialDraft={existing === undefined ? EMPTY_PRODUCT_DRAFT : productDraftFrom(existing, locale)}
+          onCancel={() => navigateTo(hrefFor(ROUTE))}
           onSaved={() => {
-            setView({ mode: 'LIST' })
+            navigateTo(hrefFor(ROUTE))
             void list.reload()
           }}
         />
@@ -126,7 +132,7 @@ export function ProductsScreen({ locale }: { readonly locale: SupportedLocale })
     <button
       type="button"
       className="button button--primary"
-      onClick={() => setView({ mode: 'CREATE' })}
+      onClick={() => navigateTo(hrefForNew(ROUTE))}
       disabled={organizationLocked}
     >
       {t('product.newProduct')}
@@ -169,9 +175,7 @@ export function ProductsScreen({ locale }: { readonly locale: SupportedLocale })
       ) : null}
 
       {list.status === 'LOADING' ? (
-        <div className="card">
-          <p className="card__body text-muted">{t('common.loading')}</p>
-        </div>
+        <LoadingCard />
       ) : isEmptyCatalog ? (
         <div className="card">
           <EmptyState
@@ -181,7 +185,7 @@ export function ProductsScreen({ locale }: { readonly locale: SupportedLocale })
           />
         </div>
       ) : (
-        <section className="card">
+        <section className="card card--plain">
           <ListToolbar
             search={list.search}
             onSearchChange={list.setSearch}
@@ -198,7 +202,7 @@ export function ProductsScreen({ locale }: { readonly locale: SupportedLocale })
           ) : (
             <>
               <div className="table-wrap">
-                <table className="table">
+                <table className="table table--rows">
                   <caption className="visually-hidden">{t('product.title')}</caption>
                   <thead>
                     <tr>
@@ -214,7 +218,7 @@ export function ProductsScreen({ locale }: { readonly locale: SupportedLocale })
                       <tr key={record.id} data-inactive={!record.active}>
                         <td className="table__mono">{record.sku}</td>
                         <td>
-                          <span className="table__primary">{record.name}</span>
+                          <a className="table__primary" href={hrefFor(ROUTE, record.id)}>{record.name}</a>
                           {record.manufacturer !== undefined ? (
                             <span className="table__secondary">
                               {record.manufacturer}
@@ -239,7 +243,7 @@ export function ProductsScreen({ locale }: { readonly locale: SupportedLocale })
                             <button
                               type="button"
                               className="button button--small"
-                              onClick={() => setView({ mode: 'EDIT', record })}
+                              onClick={() => navigateTo(hrefFor(ROUTE, record.id))}
                             >
                               {t('common.edit')}
                             </button>

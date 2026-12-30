@@ -1,16 +1,18 @@
 import { useCallback, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { hrefFor } from '../../app/routes'
+import { hrefFor, hrefForNew } from '../../app/routes'
 import { useAppRuntime } from '../../app/runtime'
 import { navigateTo } from '../../app/useRoute'
 import type { Reservation } from '../../cloud'
 import type { SupportedLocale } from '../../i18n'
 import { SelectField, TextField } from '../../ui/Field'
+import { KeepDraft } from '../shared/KeepDraft'
 import { formatDecimalForInput } from '../shared/decimalInput'
 import { DocumentList, StatusTag } from '../shared/DocumentList'
-import { FailureBanner, ProductInput } from '../shared/DocumentParts'
+import { FailureBanner, MissingRecord, ProductInput } from '../shared/DocumentParts'
 import { formatDate, formatExact } from '../shared/exactFormat'
 import { readExact } from '../shared/exactInput'
+import { PageHeading } from '../shared/MasterDataPage'
 import { optionalText } from '../shared/masterData'
 import { productLabel } from '../shared/productLabel'
 import { unitLabel } from '../shared/units'
@@ -22,10 +24,9 @@ const STATUSES = ['ACTIVE', 'FULFILLED', 'CLOSED', 'CANCELLED'] as const
 const shownStatus = (row: Reservation) => (row.status === 'ACTIVE' && row.remainingQuantity === '0' ? 'FULFILLED' : row.status)
 const OPEN = ['ACTIVE'] as const
 
-export function ReservationsScreen({ locale }: { readonly locale: SupportedLocale }) {
+export function ReservationsScreen({ locale, creating, recordId }: { readonly locale: SupportedLocale; readonly creating: boolean; readonly recordId?: string }) {
   const { t } = useTranslation()
   const { gateway, organization, organizationLocked } = useAppRuntime()
-  const [editing, setEditing] = useState<Reservation | 'NEW'>()
   const load = useCallback(() => gateway.operations.listReservations(organization.id), [gateway, organization.id])
   const list = useLoaded(load)
   const action = useAction()
@@ -42,14 +43,25 @@ export function ReservationsScreen({ locale }: { readonly locale: SupportedLocal
     navigateTo(hrefFor('outbound', shipment.id))
   })
 
+  const existing = recordId === undefined ? undefined : list.data?.find((row) => row.id === recordId)
+  if (recordId !== undefined && existing === undefined) {
+    return <MissingRecord title={t('operations.reservation.title')} href={hrefFor('reservations')} loading={list.data === undefined && list.failure === undefined} failure={list.failure} onRetry={list.reload} />
+  }
+  if (creating || existing !== undefined) {
+    const done = () => { navigateTo(hrefFor('reservations')); list.reload() }
+    return (
+      <div className="page">
+        <PageHeading title={t(existing === undefined ? 'operations.reservation.new' : 'operations.reservation.edit')} subtitle={t('operations.reservation.subtitle')} back={{ href: hrefFor('reservations'), label: t('operations.common.backToList') }} />
+        <ReservationForm key={existing === undefined ? 'new' : `${existing.id}:${existing.version}`} existing={existing} locale={locale} onCancel={() => navigateTo(hrefFor('reservations'))} onDone={done} onReload={list.reload} />
+      </div>
+    )
+  }
+
   return (
     <DocumentList<Reservation>
       title={t('operations.reservation.title')} subtitle={t('operations.reservation.subtitle')} emptyTitle={t('operations.reservation.empty')} emptyBody={t('operations.reservation.emptyBody')} list={list} locale={locale}
-      notice={<>
-        <FailureBanner failure={action.failure} onReload={list.reload} />
-        {editing === undefined ? null : <ReservationForm key={editing === 'NEW' ? 'new' : `${editing.id}:${editing.version}`} existing={editing === 'NEW' ? undefined : editing} locale={locale} onCancel={() => setEditing(undefined)} onDone={() => { setEditing(undefined); list.reload() }} />}
-      </>}
-      action={<button type="button" className="button button--primary" disabled={organizationLocked || editing !== undefined} onClick={() => setEditing('NEW')}>{t('operations.reservation.new')}</button>}
+      notice={<FailureBanner failure={action.failure} onReload={list.reload} />}
+      action={<button type="button" className="button button--primary" disabled={organizationLocked} onClick={() => navigateTo(hrefForNew('reservations'))}>{t('operations.reservation.new')}</button>}
       searchFields={(row) => [row.customerName, row.sku, row.productName, row.reference]}
       statuses={STATUSES} openStatuses={OPEN} statusOf={shownStatus} statusLabel={(status) => t(status === 'FULFILLED' ? 'operations.reservation.states.FULFILLED' : `operations.reservation.statuses.${status}`)}
       columns={[
@@ -60,9 +72,9 @@ export function ReservationsScreen({ locale }: { readonly locale: SupportedLocal
         { header: t('operations.reservation.expectedDispatchDate'), cell: (row) => formatDate(row.expectedDispatchDate, locale) },
         { header: t('operations.common.status'), cell: (row) => <StatusTag status={shownStatus(row)} label={row.status === 'ACTIVE' ? t(`operations.reservation.states.${row.fulfilmentState}`) : t(`operations.reservation.statuses.${row.status}`)} /> },
         { header: t('common.actions'), cell: (row) => (row.status !== 'ACTIVE' ? null : (
-          <div className="table__actions table__actions--stacked">
+          <div className="table__actions">
             {row.remainingQuantity === '0' ? null : <button type="button" className="button button--small" disabled={blocked} onClick={() => prepare(row)}>{t('operations.reservation.dispatch')}</button>}
-            <button type="button" className="button button--small button--ghost" disabled={blocked} onClick={() => setEditing(row)}>{t('common.edit')}</button>
+            <button type="button" className="button button--small button--ghost" disabled={blocked} onClick={() => navigateTo(hrefFor('reservations', row.id))}>{t('common.edit')}</button>
             <ConfirmButton small label={t('operations.reservation.close')} title={t('operations.reservation.closeTitle')} body={t('operations.reservation.closeBody')} disabled={blocked} onConfirm={() => close(row)} />
           </div>
         )) },
@@ -71,10 +83,12 @@ export function ReservationsScreen({ locale }: { readonly locale: SupportedLocal
   )
 }
 
-function ReservationForm({ existing, locale, onDone, onCancel }: {
+function ReservationForm({ existing, locale, onDone, onCancel, onReload }: {
   readonly existing?: Reservation
   readonly locale: SupportedLocale
   readonly onDone: () => void
+  /** Reads the stored reservation again after someone else changed it. */
+  readonly onReload: () => void
   readonly onCancel: () => void
 }) {
   const { t } = useTranslation()
@@ -111,9 +125,9 @@ function ReservationForm({ existing, locale, onDone, onCancel }: {
 
   return (
     <form className="card" noValidate onSubmit={submit}>
-      <div className="card__header"><h2 className="card__title">{t(existing === undefined ? 'operations.reservation.new' : 'operations.reservation.edit')}</h2></div>
+      <KeepDraft draft={[text, customerId, quantity, reference, date, note]} />
       <div className="card__body">
-        <FailureBanner failure={action.failure ?? references.failure} title={action.failure === undefined ? undefined : t('form.saveFailed')} onReload={onDone} />
+        <FailureBanner failure={action.failure ?? references.failure} title={action.failure === undefined ? undefined : t('form.saveFailed')} onReload={onReload} />
         <div className="form-grid">
           <SelectField label={t('operations.reservation.customer')} required value={customerId} error={attempted && customerId === '' ? t('form.requiredField') : undefined} onChange={existing === undefined ? setCustomerId : () => {}}
             options={existing === undefined ? [{ value: '', label: t('operations.reservation.chooseCustomer') }, ...(references.data?.customers ?? []).filter((customer) => customer.active).map((customer) => ({ value: customer.id, label: customer.displayName }))]

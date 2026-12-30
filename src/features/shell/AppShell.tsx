@@ -9,12 +9,15 @@
  * the runtime data (`useAppRuntime`) that both `Sidebar` and the advisories
  * below need.
  */
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { RouteId } from '../../app/routes'
 import { useAppRuntime } from '../../app/runtime'
 import type { SupportedLocale } from '../../i18n'
 import { Banner } from '../../ui/Feedback'
+import { useStackedTables } from '../../ui/useStackedTables'
+import { Finder } from './Finder'
+import { HelpPanel } from './HelpPanel'
 import { Sidebar } from './Sidebar'
 import { Topbar } from './Topbar'
 import { useIsMobileViewport } from './useIsMobileViewport'
@@ -43,6 +46,28 @@ export function AppShell({
   const menuTriggerRef = useRef<HTMLButtonElement>(null)
   const closeButtonRef = useRef<HTMLButtonElement>(null)
   const wasMobileOpen = useRef(false)
+  const contentRef = useRef<HTMLElement>(null)
+  useStackedTables(contentRef, isMobile)
+
+  const [finding, setFinding] = useState(false)
+  const [helpOpen, setHelpOpen] = useState(false)
+  const openFinder = useCallback(() => setFinding(true), [])
+  const closeFinder = useCallback(() => setFinding(false), [])
+  const closeHelp = useCallback(() => {
+    setHelpOpen(false)
+    document.querySelector<HTMLElement>('.topbar__help')?.focus()
+  }, [])
+  // With the first paint, not after it: the hint in the menu must be true as soon as it can be read.
+  useLayoutEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'k' && document.querySelector('[aria-modal="true"]') === null) {
+        event.preventDefault()
+        setFinding(true)
+      }
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [])
 
   const openMobile = useCallback(() => setMobileOpen(true), [])
   const closeMobile = useCallback(() => setMobileOpen(false), [])
@@ -89,6 +114,7 @@ export function AppShell({
         route={route}
         collapsed={collapsed}
         onToggleCollapse={toggle}
+        onOpenFinder={openFinder}
         mobileOpen={mobileOpen}
         onCloseMobile={closeMobile}
         closeButtonRef={closeButtonRef}
@@ -121,8 +147,10 @@ export function AppShell({
           onSignOut={onSignOut}
           onSwitchOrganization={onSwitchOrganization}
           canSwitchOrganization={onSwitchOrganization !== undefined && choices.length > 1}
+          helpOpen={helpOpen}
+          onToggleHelp={() => setHelpOpen((previous) => !previous)}
         />
-        <main className="shell__content">
+        <main className="shell__content" ref={contentRef}>
           {previousSelectionUnavailable ? (
             <Banner tone="warning" label={t('common.warning')}>
               {t('shell.previousSelectionUnavailable', { organization: organization.name })}
@@ -132,6 +160,8 @@ export function AppShell({
           {children}
         </main>
       </div>
+      {helpOpen ? <HelpPanel route={route} onClose={closeHelp} /> : null}
+      {finding ? <Finder locale={locale} onClose={closeFinder} /> : null}
     </div>
   )
 }

@@ -6,7 +6,7 @@ import { PartyScreen } from './PartyScreen'
 import { SupplierForm } from './PartyForm'
 import { listSuppliers, setSupplierActive } from './partyService'
 
-export function SuppliersScreen({ locale }: { readonly locale: SupportedLocale }) {
+export function SuppliersScreen({ locale, recordId, creating }: { readonly locale: SupportedLocale; readonly recordId?: string; readonly creating: boolean }) {
   const { t } = useTranslation()
 
   const searchFields = useCallback(
@@ -17,6 +17,9 @@ export function SuppliersScreen({ locale }: { readonly locale: SupportedLocale }
   return (
     <PartyScreen<SupplierRecord>
       locale={locale}
+      route="suppliers"
+      recordId={recordId}
+      creating={creating}
       title={t('supplier.title')}
       subtitle={t('supplier.subtitle')}
       newLabel={t('supplier.newSupplier')}

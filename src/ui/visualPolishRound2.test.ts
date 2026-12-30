@@ -55,8 +55,9 @@ describe('Visual Polish Round 2, §3 — form action footers', () => {
 describe('Visual Polish Round 2, §4 — select caret', () => {
   it('.select removes the native arrow and draws its own, inset from the edge', () => {
     // `.select {` also closes the shared `.input, .textarea, .select {`
-    // block earlier in the file — this rule is its own, later block.
-    const start = components.lastIndexOf('.select {')
+    // block earlier in the file — this rule is its own, later block, at the
+    // start of a line, unlike rules that adjust a select in one place.
+    const start = components.lastIndexOf('\n.select {')
     const end = components.indexOf('}', start)
     const block = components.slice(start, end)
     expect(block).toMatch(/appearance:\s*none/)

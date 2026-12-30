@@ -95,7 +95,7 @@ describe('the breadcrumb', () => {
     await goTo(harness, 'Suppliers', 'Suppliers')
 
     const breadcrumb = screen.getByRole('navigation', { name: 'Breadcrumb' })
-    expect(breadcrumb).toHaveTextContent('Master data')
+    expect(breadcrumb).toHaveTextContent('Records')
     expect(breadcrumb.querySelector('a')).toBeNull()
 
     await goTo(harness, 'Company', 'Company')

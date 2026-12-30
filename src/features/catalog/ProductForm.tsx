@@ -64,6 +64,7 @@ import {
   UnitSelectField,
 } from '../../ui/Field'
 import { Banner } from '../../ui/Feedback'
+import { KeepDraft } from '../shared/KeepDraft'
 import { formatDecimalForInput, parseDecimalInput } from '../shared/decimalInput'
 import { isFormValidationError } from '../shared/formError'
 import { CANONICAL_UNITS, unitLabel, UNIT_TRANSLATION_KEY } from '../shared/units'
@@ -266,17 +267,7 @@ export function ProductForm({
 
   return (
     <form className="card" onSubmit={(event) => void onSubmit(event)} noValidate>
-      <div className="card__header">
-        <h2 className="card__title">
-          {record === undefined ? t('product.newProduct') : t('form.editRecord')}
-        </h2>
-        {record !== undefined ? (
-          <span className="text-sm text-muted">
-            {t('form.updatedAt')}: {formatInstant(record.updatedAt, getLocale())}
-          </span>
-        ) : null}
-      </div>
-
+      <KeepDraft key={record?.updatedAt} draft={draft} />
       <div className="card__body">
         {failure !== undefined ? (
           <Banner
@@ -300,7 +291,10 @@ export function ProductForm({
           </Banner>
         ) : null}
 
-        <p className="form-note">{t('form.requiredNote')}</p>
+        <p className="form-note">
+          {t('form.requiredNote')}
+          {record === undefined ? null : ` ${t('form.updatedAt')}: ${formatInstant(record.updatedAt, getLocale())}`}
+        </p>
 
         <FormSection title={t('product.sectionDetails')}>
           <TextField

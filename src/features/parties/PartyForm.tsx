@@ -15,6 +15,7 @@ import { formatInstant } from '../../i18n/format'
 import { getLocale } from '../../i18n'
 import { SelectField, TextAreaField, TextField } from '../../ui/Field'
 import { Banner } from '../../ui/Feedback'
+import { KeepDraft } from '../shared/KeepDraft'
 import { isFormValidationError } from '../shared/formError'
 import { errorCodeOf, isStaleWrite, useDataErrorMessage } from '../shared/useDataErrorMessage'
 import {
@@ -37,7 +38,6 @@ interface PartyFormShellProps<TRecord, TDraft> {
   readonly existing?: TRecord
   readonly draft: TDraft
   readonly setDraft: (draft: TDraft) => void
-  readonly title: string
   readonly fields: (args: {
     readonly fieldErrors: Readonly<Record<string, string>>
     readonly clearError: (field: string) => void
@@ -56,7 +56,6 @@ function PartyFormShell<TRecord, TDraft>({
   existing,
   draft,
   setDraft,
-  title,
   fields,
   validate,
   save,
@@ -131,15 +130,7 @@ function PartyFormShell<TRecord, TDraft>({
 
   return (
     <form className="card" onSubmit={(event) => void onSubmit(event)} noValidate>
-      <div className="card__header">
-        <h2 className="card__title">{record === undefined ? title : t('form.editRecord')}</h2>
-        {stamp !== undefined ? (
-          <span className="text-sm text-muted">
-            {t('form.updatedAt')}: {formatInstant(stamp, getLocale())}
-          </span>
-        ) : null}
-      </div>
-
+      <KeepDraft key={stamp} draft={draft} />
       <div className="card__body">
         {failure !== undefined ? (
           <Banner
@@ -163,7 +154,7 @@ function PartyFormShell<TRecord, TDraft>({
           </Banner>
         ) : null}
 
-        <p className="form-note">{t('form.requiredNote')}</p>
+        <p className="form-note">{t('form.requiredNote')}{stamp === undefined ? null : ` ${t('form.updatedAt')}: ${formatInstant(stamp, getLocale())}`}</p>
 
         <div className="form-grid">
           {fields({ fieldErrors, clearError, isEditing: record !== undefined })}
@@ -206,7 +197,6 @@ export function SupplierForm({
       draft={draft}
       setDraft={setDraft}
       updatedAt={existing?.updatedAt}
-      title={t('supplier.newSupplier')}
       validate={(value) =>
         value.displayName.trim() === ''
           ? { displayName: t('form.requiredField') }
@@ -298,7 +288,6 @@ export function CustomerForm({
       draft={draft}
       setDraft={setDraft}
       updatedAt={existing?.updatedAt}
-      title={t('customer.newCustomer')}
       validate={(value) =>
         value.displayName.trim() === ''
           ? { displayName: t('form.requiredField') }

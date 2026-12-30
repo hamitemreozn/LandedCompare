@@ -19,7 +19,7 @@ async function open(hash: string, prepare: (gateway: ReturnType<typeof createMem
   harness = await renderApp({ gateway, hash })
 }
 const calls = (name: string) => harness.gateway.documents.calls.filter((call) => call.name === name).map((call) => call.parameters)
-const click = (name: string | RegExp, within_: HTMLElement = document.body) => harness.user.click(within(within_).getByRole('button', { name }))
+const click = async (name: string | RegExp, within_: HTMLElement = document.body) => harness.user.click(await within(within_).findByRole('button', { name }))
 /** The form's own listbox, as opposed to the plain select inside a table row. */
 async function choose(label: string, option: string): Promise<void> {
   await harness.user.click(await screen.findByRole('combobox', { name: label }))
@@ -115,7 +115,7 @@ describe('purchase orders', () => {
       documents.put('purchase_orders', orderRow({ shipment_progress: 'FULL' }))
       documents.put('purchase_orders', orderRow({ id: IDS.shipment, code: null, status: 'DRAFT', shipment_progress: 'NONE' }))
     })
-    await harness.user.click(await screen.findByRole('button', { name: 'Yeni Sevkiyat' }))
+    await harness.user.click(await screen.findByRole('button', { name: 'Yeni Gelen Sevkiyat' }))
     expect(await screen.findByText(/tedarikçiye verilmiş bir siparişten açılır/)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /^Tedarikçi 1 · 30.*2026/ })).toHaveAttribute('href', `#/purchases/${IDS.shipment}`)
     expect(screen.getByRole('link', { name: /Müşteri Sevkiyatı’na git/ })).toHaveAttribute('href', '#/outbound')

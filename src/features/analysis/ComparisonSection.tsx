@@ -13,6 +13,7 @@ import type { ComparisonInsight } from '../../comparison/ComparisonInsights'
 import type { SupplierComparisonEntry } from '../../comparison/SupplierComparison'
 import type { ProjectDocument } from '../../cloud'
 import type { Money } from '../../domain/monetary/Money'
+import { parseExactDecimal } from '../../domain/monetary/decimal'
 import type { SupportedLocale } from '../../i18n'
 import { COMPARISON_INSIGHT_TRANSLATION_KEY, SUPPLIER_ISSUE_TRANSLATION_KEY, SUPPLIER_WARNING_TRANSLATION_KEY } from '../../i18n/engineText'
 import { Banner, EmptyState } from '../../ui/Feedback'
@@ -62,7 +63,11 @@ export function ComparisonSection({ reading, dirty, project, references, locale 
     (entry.rankingAmount === undefined || entry.costResult === undefined ? undefined : entry.rankingAmount.subtract(entry.costResult.settledMerchandiseTotal))
   // The engine answers in the project's order; a result reads best cheapest first.
   const ordered = [...result.supplierResults].sort((left, right) => (left.rank ?? Number.MAX_SAFE_INTEGER) - (right.rank ?? Number.MAX_SAFE_INTEGER))
-  const insights = result.insights.map((insight) => insightText(insight, t, nameOf, money)).filter((text) => text !== undefined)
+  const verdictOf = (insight: ComparisonInsight) => ['LOWEST_CALCULATED_LANDED_COST', 'ONLY_COMPARABLE_SUPPLIER', 'TIED_LOWEST_CALCULATED_LANDED_COST'].includes(insight.code)
+  const say = (insight: ComparisonInsight) => insightText(insight, t, nameOf, money)
+  // What the comparison found is the headline; what to watch out for follows it.
+  const verdict = result.insights.filter(verdictOf).map(say)[0]
+  const insights = result.insights.filter((insight) => !verdictOf(insight)).map(say).filter((text) => text !== undefined)
 
   const obstacle = orderObstacle(project, references.products, dirty)
   const createOrder = (entry: SupplierComparisonEntry) => action.run(async () => {
@@ -73,17 +78,19 @@ export function ComparisonSection({ reading, dirty, project, references, locale 
 
   return (
     <section className="card">
-      <div className="card__header"><h2 className="card__title">{t('analysis.result.title')}</h2></div>
       <div className="card__body">
-        <p className="text-sm text-muted">{t('analysis.result.hint')}</p>
         {dirty ? <Banner tone="info" label={t('analysis.unsaved')}>{t('analysis.result.draftNotice')}</Banner> : null}
         <FailureBanner failure={action.failure} />
-        {obstacle === undefined || obstacle === 'saveFirst' ? null : <p className="text-sm text-muted">{t(`analysis.result.${obstacle}`)}</p>}
+        <div className="stack">
+          <h2 className="verdict">{verdict ?? t('analysis.result.title')}</h2>
+          <LandedBars entries={ordered} lowestIds={result.lowestSupplierIds} nameOf={nameOf} money={money} additional={additional} />
+        </div>
         {insights.length === 0 ? null : (
           <div><h3 className="card__title">{t('analysis.result.insights')}</h3><ul className="plain-list">{insights.map((text) => <li key={text}>{text}</li>)}</ul></div>
         )}
+        <p className="text-sm text-muted">{t('analysis.result.hint')}{obstacle === undefined || obstacle === 'saveFirst' ? null : ` ${t(`analysis.result.${obstacle}`)}`}</p>
       </div>
-      <div className="table-wrap"><table className="table table--figures">
+      <div className="table-wrap"><table className="table table--figures table--ranked">
         <caption className="visually-hidden">{t('analysis.result.title')}</caption>
         <thead><tr>
           <th scope="col">{t('analysis.result.rank')}</th><th scope="col">{t('analysis.result.supplier')}</th>
@@ -109,10 +116,10 @@ export function ComparisonSection({ reading, dirty, project, references, locale 
                     : <span className="table__secondary">{formatPercent(entry.percentageDifferenceFromLowest.toDecimalString(), locale)}</span>}</>
                 )}</td>
                 <td>{entry.status === 'COMPLETE' ? (
-                  <div className="table__actions table__actions--stacked">
+                  <div className="table__actions">
                   <button type="button" className="button button--small" aria-expanded={expanded} aria-label={`${nameOf(entry.supplierId)}: ${t('analysis.result.details')}`}
                     onClick={() => setOpen(expanded ? undefined : entry.supplierId)}>{t(expanded ? 'analysis.result.hideDetails' : 'analysis.result.details')}</button>
-                  <button type="button" className="button button--small" disabled={obstacle !== undefined || action.busy || organizationLocked} title={obstacle === undefined ? undefined : t(`analysis.result.${obstacle}`)}
+                  <button type="button" className="button button--small button--lead" disabled={obstacle !== undefined || action.busy || organizationLocked} title={obstacle === undefined ? undefined : t(`analysis.result.${obstacle}`)}
                     aria-label={`${nameOf(entry.supplierId)}: ${t('analysis.result.createOrder')}`} onClick={() => createOrder(entry)}>{t('analysis.result.createOrder')}</button>
                   </div>
                 ) : null}</td>
@@ -125,6 +132,52 @@ export function ComparisonSection({ reading, dirty, project, references, locale 
         })}</tbody>
       </table></div>
     </section>
+  )
+}
+
+/**
+ * What each quote really costs: the price it shows, and the part it does not.
+ *
+ * The bars are drawn from the same figures as the table below and carry them
+ * as text; nothing is only in the picture. A net discount has no part of its
+ * own to draw, so the bar is simply as long as the total.
+ */
+function LandedBars({ entries, lowestIds, nameOf, money, additional }: {
+  readonly entries: readonly SupplierComparisonEntry[]
+  readonly lowestIds: readonly string[]
+  readonly nameOf: (id: string) => string
+  readonly money: (amount: Money | undefined) => string
+  readonly additional: (entry: SupplierComparisonEntry) => Money | undefined
+}) {
+  const { t } = useTranslation()
+  const bars = entries.flatMap((entry) => (entry.rankingAmount === undefined || entry.costResult === undefined ? [] : [{
+    id: entry.supplierId, total: entry.rankingAmount, goods: entry.costResult.settledMerchandiseTotal, extra: additional(entry)!,
+    difference: lowestIds.includes(entry.supplierId) ? undefined : entry.differenceFromLowest,
+  }]))
+  const size = (amount: Money) => parseExactDecimal(amount.toDecimalString())
+  const longest = bars.reduce((most, bar) => (size(bar.total).gt(most) ? size(bar.total) : most), parseExactDecimal('0'))
+  if (bars.length === 0 || longest.isZero()) return null
+  const share = (amount: Money) => `${size(amount).div(longest).times(100).toNumber()}%`
+  return (
+    <>
+      <ul className="landed">
+        {bars.map((bar) => {
+          const added = size(bar.extra).gt(0)
+          return (
+            <li key={bar.id} data-lowest={bar.difference === undefined}>
+              <p className="landed__head"><span className="landed__name">{nameOf(bar.id)}</span><span className="landed__total">{money(bar.total)}</span></p>
+              <div className="landed__bar" aria-hidden="true">
+                <span className="landed__goods" data-alone={!added} style={{ width: share(added ? bar.goods : bar.total) }} />
+                {added ? <span className="landed__extra" style={{ width: share(bar.extra) }} /> : null}
+              </div>
+              <p className="landed__note">{t(size(bar.extra).isNegative() ? 'analysis.result.barDiscount' : 'analysis.result.barParts', { goods: money(bar.goods), extra: money(bar.extra) })}
+                {bar.difference === undefined ? null : ` · ${t('analysis.result.barDifference', { amount: money(bar.difference) })}`}</p>
+            </li>
+          )
+        })}
+      </ul>
+      <p className="landed__key" aria-hidden="true"><span><i className="landed__goods" data-alone />{t('analysis.result.merchandise')}</span><span><i className="landed__extra" />{t('analysis.result.additional')}</span></p>
+    </>
   )
 }
 
