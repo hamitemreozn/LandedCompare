@@ -110,6 +110,19 @@ describe('purchase orders', () => {
     }))
   })
 
+  it('says why no order can be shipped, and leads to the draft that could be', async () => {
+    await open('#/inbound', ({ documents }) => {
+      documents.put('purchase_orders', orderRow({ shipment_progress: 'FULL' }))
+      documents.put('purchase_orders', orderRow({ id: IDS.shipment, code: null, status: 'DRAFT', shipment_progress: 'NONE' }))
+    })
+    await harness.user.click(await screen.findByRole('button', { name: 'Yeni Sevkiyat' }))
+    expect(await screen.findByText(/tedarikçiye verilmiş bir siparişten açılır/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /^Tedarikçi 1 · 30.*2026/ })).toHaveAttribute('href', `#/purchases/${IDS.shipment}`)
+    expect(screen.getByRole('link', { name: /Müşteri Sevkiyatı’na git/ })).toHaveAttribute('href', '#/outbound')
+    expect(document.body).not.toHaveTextContent(/\dT\d\d:/)
+    expect(screen.queryByRole('combobox', { name: 'Sipariş' })).toBeNull()
+  })
+
   it('freezes a placed order and ships only what is left of it', async () => {
     await open(`#/purchases/${IDS.order}`, ({ documents }) => {
       documents.put('purchase_orders', orderRow())
