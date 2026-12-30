@@ -154,11 +154,12 @@ Two files, imported in this order by `src/index.css`, the later one winning:
 
 ### Light/dark
 
-Light until someone chooses otherwise: the account menu offers light, dark or
+Dark until someone chooses otherwise: the account menu offers light, dark or
 the device's setting ([`theme.ts`](../src/ui/theme.ts)). The choice stays in
 the browser. There is deliberately no `prefers-color-scheme` rule in the
-stylesheets, so a device in dark mode does not change the application on its
-own. `startTheme()` runs before the first render.
+stylesheets, so a device in light mode does not change the application on its
+own. `startTheme()` runs before the first render, and `index.html` names the
+default.
 
 ## The pieces
 

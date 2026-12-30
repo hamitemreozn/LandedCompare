@@ -12,6 +12,8 @@ export const recoveryTr = {
   restore: {
     title: 'Yedekten geri yükle',
     body: 'Şirketin bütün kayıtlarını seçtiğiniz dosyadakilerle değiştirir. Yedekten sonra girilen her şey kaldırılır. Kullanıcılar ve yetkiler değişmez.',
+    ownerOnly: 'Geri yükleme şirketin bütün kayıtlarını değiştirdiği için yalnızca şirket sahibinin hesabıyla yapılır. Siz yöneticisiniz: yedek indirebilirsiniz, geri yükleyemezsiniz.',
+    owners: 'Şirket sahibi: {{names}}',
     file: 'Yedek dosyası',
     reading: 'Dosya kontrol ediliyor…',
     invalid: 'Bu dosya kullanılamaz',
@@ -66,6 +68,7 @@ export const recoveryEn: RecoveryText = {
   failed: 'The backup could not be created. No file was produced.',
   restore: {
     title: 'Restore from a backup', body: 'Replaces every record of the company with those in the file you choose. Everything entered after the backup is removed. Users and roles do not change.',
+    ownerOnly: 'A restore replaces every record of the company, so it is done only from the company owner’s account. You are an administrator: you can download a backup but not restore one.', owners: 'Company owner: {{names}}',
     file: 'Backup file', reading: 'Checking the file…', invalid: 'This file cannot be used',
     invalidReasons: {
       NOT_A_BACKUP: 'This is not a LandedCompare company backup.', TOO_NEW: 'The file was made by a newer version of the application. Refresh the page and try again.',
