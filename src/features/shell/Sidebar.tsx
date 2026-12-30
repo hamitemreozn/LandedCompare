@@ -46,7 +46,7 @@ import type { RouteId } from '../../app/routes'
 import { AppIconTile } from '../../ui/Brand'
 import { Icons } from '../../ui/icons'
 import { Tooltip } from '../../ui/Tooltip'
-import { FUTURE_NAV_ITEMS, NAV_GROUPS } from './navigation'
+import { NAV_GROUPS } from './navigation'
 
 function CollapsibleTooltip({
   collapsed,
@@ -141,22 +141,6 @@ export function Sidebar({
               })}
             </div>
           ))}
-
-          <div className="nav__group">
-            <h2 className="nav__heading">{t('nav.operations')}</h2>
-            {FUTURE_NAV_ITEMS.map((item) => {
-              const Icon = item.icon
-              return (
-                <CollapsibleTooltip key={item.labelKey} collapsed={collapsed} label={t(item.labelKey)}>
-                  <span className="nav__link nav__link--disabled" aria-disabled="true" title={t('nav.notAvailableYet')}>
-                    <Icon size={18} strokeWidth={1.75} aria-hidden="true" className="nav__icon" />
-                    <span className="nav__label">{t(item.labelKey)}</span>
-                    <span className="nav__soon">{t('nav.comingSoon')}</span>
-                  </span>
-                </CollapsibleTooltip>
-              )
-            })}
-          </div>
         </nav>
       </div>
 

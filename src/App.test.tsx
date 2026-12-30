@@ -186,14 +186,13 @@ describe('the application shell', () => {
     )
   })
 
-  it('shows future sections as unavailable rather than as broken links', async () => {
+  it('offers every operational section as a real link', async () => {
     harness = await renderApp()
-
-    // Not links and not buttons: nothing offers to take the user somewhere
-    // that does not exist.
-    expect(screen.queryByRole('link', { name: /Satın Alma/ })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /Satın Alma/ })).not.toBeInTheDocument()
-    expect(screen.getByText('Satın Alma').closest('[aria-disabled]')).toHaveAttribute('aria-disabled', 'true')
+    const nav = screen.getByRole('navigation', { name: 'Ana menü' })
+    for (const [name, hash] of [['Satın Alma', '#/purchases'], ['Gelen Sevkiyat', '#/inbound'], ['Stok', '#/inventory'], ['Rezervasyonlar', '#/reservations'], ['Müşteri Sevkiyatı', '#/outbound']] as const) {
+      expect(within(nav).getByRole('link', { name })).toHaveAttribute('href', hash)
+    }
+    expect(within(nav).getAllByRole('heading', { name: 'Operasyon' })).toHaveLength(1)
   })
 })
 

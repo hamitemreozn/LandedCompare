@@ -198,13 +198,12 @@ export interface TranslationResource {
     readonly operations: string
     readonly quoteAnalysis: string
     readonly purchases: string
-    readonly shipments: string
+    readonly inbound: string
+    readonly reservations: string
+    readonly outbound: string
     readonly inventory: string
-    readonly settings: string
     readonly administration: string
     readonly organization: string
-    readonly comingSoon: string
-    readonly notAvailableYet: string
   }
   readonly invitationConfirmation: {
     readonly title: string

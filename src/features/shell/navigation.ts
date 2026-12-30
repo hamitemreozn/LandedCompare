@@ -22,18 +22,17 @@ export interface NavGroup {
   readonly items: readonly NavItem[]
 }
 
-/** A section named in the rail but not yet reachable — see AppShell's header comment. */
-export interface FutureNavItem {
-  readonly labelKey: string
-  readonly icon: LucideIcon
-}
-
 export const NAV_GROUPS: readonly NavGroup[] = [
   {
     headingKey: 'nav.operations',
     items: [
       { id: 'dashboard', labelKey: 'nav.dashboard', icon: Icons.dashboard, href: hrefFor('dashboard') },
       { id: 'analysis', labelKey: 'nav.quoteAnalysis', icon: Icons.quotes, href: hrefFor('analysis') },
+      { id: 'purchases', labelKey: 'nav.purchases', icon: Icons.purchasing, href: hrefFor('purchases') },
+      { id: 'inbound', labelKey: 'nav.inbound', icon: Icons.inbound, href: hrefFor('inbound') },
+      { id: 'inventory', labelKey: 'nav.inventory', icon: Icons.inventory, href: hrefFor('inventory') },
+      { id: 'reservations', labelKey: 'nav.reservations', icon: Icons.reservations, href: hrefFor('reservations') },
+      { id: 'outbound', labelKey: 'nav.outbound', icon: Icons.outbound, href: hrefFor('outbound') },
     ],
   },
   {
@@ -56,13 +55,6 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       { id: 'organization', labelKey: 'nav.organization', icon: Icons.organization, href: hrefFor('organization') },
     ],
   },
-]
-
-export const FUTURE_NAV_ITEMS: readonly FutureNavItem[] = [
-  { labelKey: 'nav.purchases', icon: Icons.purchasing },
-  { labelKey: 'nav.shipments', icon: Icons.outbound },
-  { labelKey: 'nav.inventory', icon: Icons.inventory },
-  { labelKey: 'nav.settings', icon: Icons.settings },
 ]
 
 const ALL_NAV_ITEMS: readonly NavItem[] = NAV_GROUPS.flatMap((group) => group.items)

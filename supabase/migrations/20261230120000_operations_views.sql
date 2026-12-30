@@ -55,7 +55,7 @@ cross join lateral (
     coalesce(jsonb_agg(jsonb_strip_nulls(jsonb_build_object(
       'id', x.id, 'productId', x.product_id, 'sku', x.sku, 'stockUnit', x.stock_unit, 'description', x.description,
       'orderedQuantity', x.ordered_quantity::text, 'orderedUnit', x.ordered_unit, 'unitsPerOrderedUnit', x.units_per_ordered_unit::text,
-      'unitPrice', x.unit_price_amount::text, 'note', x.note,
+      'unitPrice', x.unit_price_amount::text, 'note', x.note, 'sourceQuoteItemId', x.source_quote_item_id, 'sourceRequirementId', x.source_requirement_id,
       'orderedStockQuantity', trim_scale(x.ordered)::text, 'shippedStockQuantity', trim_scale(x.shipped)::text,
       'receivedStockQuantity', trim_scale(x.received)::text)) order by x.position), '[]'::jsonb) as lines
   from (

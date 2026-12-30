@@ -23,7 +23,9 @@
  * the cloud boot and catalogue gateway.
  */
 
-export const ROUTE_IDS = ['dashboard', 'analysis', 'products', 'suppliers', 'customers', 'customer-statuses', 'organization'] as const
+export const ROUTE_IDS = [
+  'dashboard', 'analysis', 'purchases', 'inbound', 'inventory', 'reservations', 'outbound', 'products', 'suppliers', 'customers', 'customer-statuses', 'organization',
+] as const
 
 export type RouteId = (typeof ROUTE_IDS)[number]
 

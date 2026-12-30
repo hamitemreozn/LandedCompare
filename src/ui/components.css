@@ -2042,3 +2042,22 @@ a.stat:focus-visible {
   display: inline-block;
   min-width: 11rem;
 }
+
+.field--end {
+  justify-content: flex-end;
+  align-items: flex-start;
+}
+
+.badge--attention {
+  background: var(--status-warning-surface);
+  color: var(--status-warning-text);
+}
+
+.text-danger {
+  color: var(--status-error-text);
+}
+
+.table__actions--stacked {
+  flex-direction: column;
+  align-items: flex-end;
+}
