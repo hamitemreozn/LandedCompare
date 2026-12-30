@@ -20,6 +20,9 @@ company who need to see the same numbers.
 | Not done | 21 | recovery drill against a fresh hosted project |
 | | 22 | Windows and macOS packages; two-machine run; copy review with users |
 
+The interface was redesigned on 30 December 2026 ([Design System](docs/DESIGN_SYSTEM.md));
+like phases 13–22 it is not live yet.
+
 What each phase left out is in the
 [Implementation Plan](docs/IMPLEMENTATION_PLAN.md), "Phases 13–22: what was
 built".
@@ -245,8 +248,8 @@ Each topic has exactly one canonical document.
   landed-cost engine
 - [Architecture](docs/ARCHITECTURE.md) — module boundaries and layering
 - [Implementation Plan](docs/IMPLEMENTATION_PLAN.md) — phase-by-phase build order
-- [Design System](docs/DESIGN_SYSTEM.md) — brand assets, tokens, primitives, the
-  application shell
+- [Design System](docs/DESIGN_SYSTEM.md) — the idea behind the interface, its rules for
+  colour, wording and accessibility, and the shared pieces
 - [Pilot Operations](docs/PILOT_OPERATIONS.md) — in Turkish: the weekly backup, and
   what to do when something looks wrong
 - [Testing](docs/TESTING.md)
