@@ -114,3 +114,4 @@ export {
 } from './legacyMigration'
 
 export { guardRuntimeGateway, type IdentityLoss } from './guardedGateway'
+export * from './projects'

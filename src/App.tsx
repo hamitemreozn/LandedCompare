@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next'
 import { useApplicationBoot, type ApplicationBootOptions } from './app/useApplicationBoot'
 import { useRoute } from './app/useRoute'
 import { AppRuntimeContext } from './app/runtime'
+import { ProjectEditor } from './features/analysis/ProjectEditor'
+import { ProjectsScreen } from './features/analysis/ProjectsScreen'
 import { ProductsScreen } from './features/catalog/ProductsScreen'
 import { DashboardScreen } from './features/dashboard/DashboardScreen'
 import { CustomersScreen } from './features/parties/CustomersScreen'
@@ -42,7 +44,7 @@ function Application({ options }: { readonly options?: ApplicationBootOptions })
     state, retry, signIn, signOut, changePassword, migrate, retireLocal, selectOrganization, switchOrganization,
     acceptInvitation, declineInvitation,
   } = useApplicationBoot(options)
-  const { route } = useRoute()
+  const { route, recordId } = useRoute()
 
   useEffect(() => {
     document.documentElement.lang = i18n.language
@@ -112,16 +114,18 @@ function Application({ options }: { readonly options?: ApplicationBootOptions })
         onSignOut={signOut}
         onSwitchOrganization={state.runtime.choices.length > 1 ? switchOrganization : undefined}
       >
-        {/* Keyed by route: a broken screen leaves the navigation usable, and going elsewhere clears it. */}
+        {/* Keyed by location: a broken screen leaves the navigation usable, and going elsewhere clears it. */}
         <ErrorBoundary
-          key={route}
+          key={`${route}/${recordId ?? ''}`}
           fallback={(retryScreen) => (
             <Banner tone="danger" label={t('common.error')} actions={
               <button type="button" className="button button--small" onClick={retryScreen}>{t('common.retry')}</button>
             }>{t('crash.screen')}</Banner>
           )}
         >
-          {route === 'products' ? (
+          {route === 'analysis' ? (
+            recordId === undefined ? <ProjectsScreen locale={locale} /> : <ProjectEditor projectId={recordId} locale={locale} />
+          ) : route === 'products' ? (
             <ProductsScreen locale={locale} />
           ) : route === 'suppliers' ? (
             <SuppliersScreen locale={locale} />

@@ -1921,3 +1921,124 @@ a.stat:focus-visible {
   width: 1px;
   align-self: stretch;
 }
+
+/* ── Document screens (Phases 13–20) ───────────────────────────────────── */
+
+/* Tables whose cells are inputs: tighter cells, controls at a usable width. */
+.table--entry td,
+.table--entry tbody th {
+  padding: var(--space-2) var(--space-3);
+}
+
+.table--entry thead th {
+  padding-inline: var(--space-3);
+}
+
+.table--entry :is(.input, .select) {
+  min-width: 9rem;
+}
+
+.table--entry .input--decimal {
+  min-width: 7rem;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.table tbody th {
+  font-weight: var(--weight-regular, 400);
+  text-align: start;
+}
+
+.table--matrix thead th {
+  text-transform: none;
+  letter-spacing: normal;
+  vertical-align: bottom;
+}
+
+.table--matrix thead .table__primary {
+  display: block;
+  margin-bottom: var(--space-2);
+}
+
+.table tbody tr:last-child th {
+  border-bottom: 0;
+}
+
+.table__wide {
+  min-width: 18rem;
+}
+
+/* Every figure column lines up on the right, digits under digits. */
+.table .num {
+  text-align: end;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.table tbody tr[data-lowest='true'] {
+  background: var(--status-success-surface);
+}
+
+.table tbody tr.table__detail,
+.table tbody tr.table__detail:hover {
+  background: var(--slate-50);
+}
+
+.table tbody tr.table__detail > td {
+  text-align: start;
+}
+
+.cell-pair {
+  display: grid;
+  grid-template-columns: 7rem minmax(9rem, 1fr);
+  gap: var(--space-2);
+}
+
+.card__group + .card__group {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.segmented--tabs {
+  align-self: flex-start;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.plain-list {
+  margin: var(--space-2) 0 0;
+  padding-inline-start: var(--space-5);
+}
+
+/* A short column of amounts ending in its total. */
+.ledger {
+  margin: 0;
+  max-width: 40rem;
+}
+
+.ledger > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding-block: var(--space-2);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.ledger dd {
+  margin: 0;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.ledger > div[data-muted='true'] {
+  color: var(--text-muted);
+}
+
+.ledger .ledger__total {
+  font-weight: var(--weight-semibold);
+  border-bottom: 0;
+}
+
+.table--figures .table__primary {
+  display: inline-block;
+  min-width: 11rem;
+}

@@ -1,3 +1,5 @@
+import type { AnalysisText } from './analysis'
+
 /**
  * Structural shape every supported-locale resource must satisfy. `en.ts` and
  * `tr.ts` are both typed against this, so a key added to one and forgotten in
@@ -438,6 +440,7 @@ export interface TranslationResource {
     readonly deactivateBody: string
     readonly historicalNote: string
   }
+  readonly analysis: AnalysisText
   readonly quote: {
     readonly quote: string
     readonly currency: string

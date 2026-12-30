@@ -33,6 +33,7 @@
  * "may this user read B" but "is B the company this screen is showing".
  */
 import { CloudError, isCloudError } from './errors'
+import type { ProjectGateway } from './projects'
 import type { AdministrationGateway, CatalogGateway, DataGateway, IdentityGateway } from './gateway'
 
 export type IdentityLoss =
@@ -116,6 +117,7 @@ export function guardRuntimeGateway(
     ...gateway,
     identity: guardAll<IdentityGateway>(gateway.identity, false),
     catalog: guardAll<CatalogGateway>(gateway.catalog, true),
+    projects: guardAll<ProjectGateway>(gateway.projects, true),
     admin: guardAll<AdministrationGateway>(gateway.admin, true),
   }
 }
