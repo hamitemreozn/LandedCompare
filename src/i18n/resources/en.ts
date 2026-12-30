@@ -1,3 +1,4 @@
+import { analysisEn } from './analysis'
 import type { TranslationResource } from './types'
 
 const en: TranslationResource = {
@@ -464,6 +465,7 @@ const en: TranslationResource = {
     deactivateBody: 'The status cannot be selected for new assignments, but existing customers retain it.',
     historicalNote: 'Existing customer history is preserved.',
   },
+  analysis: analysisEn,
   quote: {
     quote: 'Quote',
     currency: 'Currency',

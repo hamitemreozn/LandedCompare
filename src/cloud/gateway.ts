@@ -74,6 +74,9 @@ import {
   type PostgrestFailure,
 } from './errors'
 
+import type { DocumentClient, DocumentRow } from './documents'
+import { createProjectGateway, type ProjectGateway } from './projects'
+
 export type MembershipRole = 'OWNER' | 'ADMIN' | 'MEMBER'
 export type MembershipStatus = 'ACTIVE' | 'DISABLED'
 
@@ -329,6 +332,7 @@ export interface AuthChange {
 export interface DataGateway {
   readonly identity: IdentityGateway
   readonly catalog: CatalogGateway
+  readonly projects: ProjectGateway
   readonly admin: AdministrationGateway
   /** The signed-in user's id, or null. */
   currentUserId(): Promise<string | null>
@@ -897,6 +901,18 @@ export function createDataGateway(client: CloudClient, options: DataGatewayOptio
     },
   }
 
+  const documents: DocumentClient = {
+    list: (view, columns, organizationId) => readAll<DocumentRow>(view, columns, organizationId),
+    async read(view, organizationId, id) {
+      const rows = await run<DocumentRow[]>(() =>
+        client.from(view).select('*').eq('organization_id', organizationId).eq('id', id) as unknown as PromiseLike<PostgrestOutcome<DocumentRow[]>>,
+      )
+      return exactlyOne(rows, organizationId)
+    },
+    write: (name, organizationId, parameters) =>
+      mutate(organizationId, async () => one(await run<DocumentRow[]>(() => client.rpc(name, parameters)))),
+  }
+
   const catalog: CatalogGateway = {
     async listProducts(organizationId) {
       return (await readAll<ProductRow>('products', PRODUCT_COLUMNS, organizationId)).map(toProduct)
@@ -1201,6 +1217,7 @@ export function createDataGateway(client: CloudClient, options: DataGatewayOptio
   return {
     identity,
     catalog,
+    projects: createProjectGateway(documents),
     admin,
     currentUserId,
     currentUserEmail,

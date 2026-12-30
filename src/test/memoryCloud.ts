@@ -15,6 +15,9 @@ import {
   type SupplierInput,
   type SupplierRecord,
 } from '../cloud'
+import type { DocumentClient, DocumentRow } from '../cloud/documents'
+import { createProjectGateway } from '../cloud/projects'
+import { createMemoryDocuments, type MemoryDocuments } from './memoryDocuments'
 
 export const TEST_USER_ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
 export const TEST_ORGANIZATION_ID = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
@@ -45,6 +48,8 @@ export interface MemoryCloud extends DataGateway {
   membersFor(organizationId: string): Map<string, OrganizationMember>
   /** Every call the admin double received, in order, for assertions. */
   readonly adminCalls: string[]
+  /** The document views and RPCs, as rows on the wire: the real mappers run in every test. */
+  readonly documents: MemoryDocuments
   /** Access tokens of every invitation session adopted, for assertions. */
   readonly adoptedInvitations: string[]
 }
@@ -221,7 +226,20 @@ export function createMemoryCloudGateway(options: {
     },
   }
 
+  const documents = createMemoryDocuments()
+  const documentClient: DocumentClient = {
+    async list(view, _columns, organizationId) { failure(); requireActive(organizationId); return documents.rows(view, organizationId) },
+    async read(view, organizationId, id) {
+      const row = documents.rows(view, organizationId).find((candidate) => candidate.id === id)
+      if (row === undefined) throw new CloudError('RECORD_NOT_FOUND', 'record not found')
+      return row
+    },
+    async write(name, organizationId, parameters) { requireActive(organizationId); return documents.call(name, organizationId, parameters) as DocumentRow },
+  }
+
   const gateway: MemoryCloud = {
+    documents,
+    projects: createProjectGateway(documentClient),
     records: { products, suppliers, customers, customerStatuses },
     recordsFor,
     organizations,

@@ -30,9 +30,15 @@ export interface FutureNavItem {
 
 export const NAV_GROUPS: readonly NavGroup[] = [
   {
-    headingKey: 'nav.masterData',
+    headingKey: 'nav.operations',
     items: [
       { id: 'dashboard', labelKey: 'nav.dashboard', icon: Icons.dashboard, href: hrefFor('dashboard') },
+      { id: 'analysis', labelKey: 'nav.quoteAnalysis', icon: Icons.quotes, href: hrefFor('analysis') },
+    ],
+  },
+  {
+    headingKey: 'nav.masterData',
+    items: [
       { id: 'products', labelKey: 'nav.products', icon: Icons.products, href: hrefFor('products') },
       { id: 'suppliers', labelKey: 'nav.suppliers', icon: Icons.suppliers, href: hrefFor('suppliers') },
       { id: 'customers', labelKey: 'nav.customers', icon: Icons.customers, href: hrefFor('customers') },
@@ -53,7 +59,6 @@ export const NAV_GROUPS: readonly NavGroup[] = [
 ]
 
 export const FUTURE_NAV_ITEMS: readonly FutureNavItem[] = [
-  { labelKey: 'nav.quoteAnalysis', icon: Icons.quotes },
   { labelKey: 'nav.purchases', icon: Icons.purchasing },
   { labelKey: 'nav.shipments', icon: Icons.outbound },
   { labelKey: 'nav.inventory', icon: Icons.inventory },

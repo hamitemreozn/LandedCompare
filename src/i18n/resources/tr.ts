@@ -1,3 +1,4 @@
+import { analysisTr } from './analysis'
 import type { TranslationResource } from './types'
 
 const tr: TranslationResource = {
@@ -464,6 +465,7 @@ const tr: TranslationResource = {
     deactivateBody: 'Durum yeni atamalarda seçilemez, ancak mevcut müşteriler bu durumu korur.',
     historicalNote: 'Mevcut müşteri geçmişi korunur.',
   },
+  analysis: analysisTr,
   quote: {
     quote: 'Teklif',
     currency: 'Para Birimi',
