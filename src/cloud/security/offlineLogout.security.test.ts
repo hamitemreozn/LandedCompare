@@ -76,4 +76,41 @@ describe('sign-out with an expired access token and no network', () => {
     expect(replay.status).toBe(400)
     expect(((await replay.json()) as { error_code?: string }).error_code).toMatch(/refresh_token/)
   }, 60_000)
+
+  // The dropped first request is the case that matters: when it succeeds, the
+  // session is already gone and the follow-up revocation finds nothing. When it
+  // is lost, the follow-up is the one the server acts on — and its scope used
+  // to be every session the person has.
+  it.each([
+    ['on a working connection', false],
+    ['when the first sign-out request is lost and the follow-up gets through', true],
+  ])('leaves the same person signed in on their other devices %s', async (_case, firstRequestLost) => {
+    const user = await freshUser('TwoDevices', 'OWNER')
+    const office = await signedInGateway(user.email, { storage: new MemoryStorage() })
+    const homeStorage = new MemoryStorage()
+    await signedInGateway(user.email, { storage: homeStorage })
+
+    let requests = 0
+    if (firstRequestLost) Object.defineProperty(office, 'offline', { get: () => (requests += 1) === 1 })
+    await office.gateway.signOut()
+    if (firstRequestLost) expect(requests).toBeGreaterThan(1)
+    expect(await office.gateway.currentUserId()).toBeNull()
+
+    // An expired access token forces the other device to refresh, which is
+    // where a session revoked everywhere would be refused.
+    expire(homeStorage)
+    const home = realGateway({ storage: homeStorage })
+    expect(await home.gateway.currentUserId()).toBe(user.userId)
+    expect(await bootstrapCloudSession(home.gateway)).toMatchObject({ phase: 'READY' })
+  }, 60_000)
+})
+
+describe('choosing a password that is already in place', () => {
+  it('succeeds, so a retry after a failed next step can finish; a weak one is still refused', async () => {
+    const user = await freshUser('SamePassword', 'OWNER')
+    const { gateway } = await signedInGateway(user.email, { storage: new MemoryStorage() })
+    await gateway.changeOwnPassword('Chosen-Once!42')
+    await expect(gateway.changeOwnPassword('Chosen-Once!42')).resolves.toBeUndefined()
+    await expect(gateway.changeOwnPassword('ab')).rejects.toMatchObject({ code: 'RECORD_INVALID' })
+  }, 60_000)
 })

@@ -65,6 +65,13 @@ export interface TranslationResource {
       readonly storageNotPersisted: string
     }
   }
+  /** A screen failed to render — a bug, caught by an `ErrorBoundary`. */
+  readonly crash: {
+    readonly title: string
+    readonly body: string
+    readonly reload: string
+    readonly screen: string
+  }
   readonly dataError: {
     readonly environmentUnsupported: string
     readonly databaseOpenFailed: string
@@ -120,6 +127,7 @@ export interface TranslationResource {
     readonly mustChangePasswordHint: string
     readonly newPasswordLabel: string
     readonly changePassword: string
+    readonly passwordRefused: string
     readonly passwordForAccount: string
     readonly notMyAccount: string
   }

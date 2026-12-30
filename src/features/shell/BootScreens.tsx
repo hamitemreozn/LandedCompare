@@ -47,6 +47,25 @@ export function BootLoadingScreen() {
   )
 }
 
+/**
+ * The last resort: a screen threw while rendering and nothing inside the
+ * application can recover. Shown by the outermost `ErrorBoundary`; without it
+ * React unmounts everything and leaves a blank page.
+ */
+export function CrashScreen() {
+  const { t } = useTranslation()
+  return (
+    <BootPanel>
+      <h1 className="boot__title" role="alert">{t('crash.title')}</h1>
+      <p className="boot__text">{t('crash.body')}</p>
+      <div className="form-actions">
+        <span className="form-actions__spacer" />
+        <button type="button" className="button button--primary" onClick={() => window.location.reload()}>{t('crash.reload')}</button>
+      </div>
+    </BootPanel>
+  )
+}
+
 export function CloudFailureScreen({
   code,
   deactivated,
@@ -248,6 +267,12 @@ export function SignInScreen({
   )
 }
 
+/** RECORD_INVALID here means Auth refused the password itself, not "a record". */
+function passwordFailureKey(failure: unknown): string {
+  if (!isCloudError(failure)) return 'cloudError.unexpected'
+  return failure.code === 'RECORD_INVALID' ? 'cloudAuth.passwordRefused' : CLOUD_ERROR_KEYS[failure.code]
+}
+
 export function PasswordChangeScreen({
   onChange,
   accountEmail,
@@ -281,7 +306,7 @@ export function PasswordChangeScreen({
         <p className="boot__text" data-testid="password-account">{t('cloudAuth.passwordForAccount', { email: accountEmail })}</p>
       ) : null}
       <p className="boot__text">{t('cloudAuth.mustChangePasswordHint')}</p>
-      {failure !== undefined ? <Banner tone="danger" label={t('common.error')}>{t('cloudError.unexpected')}</Banner> : null}
+      {failure !== undefined ? <Banner tone="danger" label={t('common.error')}>{t(passwordFailureKey(failure))}</Banner> : null}
       <form onSubmit={(event) => void submit(event)}>
         <TextField label={t('cloudAuth.newPasswordLabel')} value={password} onChange={setPassword} required autoFocus type="password" />
         <div className="form-actions">

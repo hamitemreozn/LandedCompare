@@ -67,6 +67,12 @@ const tr: TranslationResource = {
         'Tarayıcı bu veriye kalıcı depolama izni vermedi. Disk dolarsa tarayıcı verileri silebilir.',
     },
   },
+  crash: {
+    title: 'Uygulama beklenmedik şekilde durdu',
+    body: 'Bu bir yazılım hatasıdır. Kaydedilmiş verileriniz sunucuda güvende. Kaydetmediğiniz değişiklikler kaybolmuş olabilir.',
+    reload: 'Uygulamayı yeniden yükle',
+    screen: 'Bu ekran beklenmedik bir hata nedeniyle gösterilemiyor. Kaydedilmiş verileriniz sunucuda güvende.',
+  },
   dataError: {
     environmentUnsupported: 'Bu tarayıcı yerel veritabanını desteklemiyor.',
     databaseOpenFailed: 'Yerel veritabanı açılamadı.',
@@ -127,6 +133,7 @@ const tr: TranslationResource = {
       'Giriş yaparken kullanacağınız parolayı belirleyin. Bu parolayı yalnızca siz bileceksiniz.',
     newPasswordLabel: 'Yeni parola',
     changePassword: 'Parolayı kaydet',
+    passwordRefused: 'Bu parola kabul edilmedi. Daha uzun veya tahmin edilmesi daha zor bir parola deneyin.',
     passwordForAccount: 'Hesap: {{email}}',
     notMyAccount: 'Bu benim hesabım değil — oturumu kapat',
   },

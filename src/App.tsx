@@ -14,6 +14,7 @@ import {
   BootLoadingScreen,
   CatalogMigrationScreen,
   CloudFailureScreen,
+  CrashScreen,
   InvitationCheckFailedScreen,
   InvitationConfirmationScreen,
   LegacyInspectionFailedScreen,
@@ -23,9 +24,20 @@ import {
 } from './features/shell/BootScreens'
 import { AppShell } from './features/shell/AppShell'
 import { getLocale } from './i18n'
+import { ErrorBoundary } from './ui/ErrorBoundary'
+import { Banner } from './ui/Feedback'
 
+/** The outer boundary covers the boot screens and the shell itself. */
 export default function App({ options }: { readonly options?: ApplicationBootOptions } = {}) {
-  const { i18n } = useTranslation()
+  return (
+    <ErrorBoundary fallback={() => <CrashScreen />}>
+      <Application options={options} />
+    </ErrorBoundary>
+  )
+}
+
+function Application({ options }: { readonly options?: ApplicationBootOptions }) {
+  const { t, i18n } = useTranslation()
   const {
     state, retry, signIn, signOut, changePassword, migrate, retireLocal, selectOrganization, switchOrganization,
     acceptInvitation, declineInvitation,
@@ -100,19 +112,29 @@ export default function App({ options }: { readonly options?: ApplicationBootOpt
         onSignOut={signOut}
         onSwitchOrganization={state.runtime.choices.length > 1 ? switchOrganization : undefined}
       >
-        {route === 'products' ? (
-          <ProductsScreen locale={locale} />
-        ) : route === 'suppliers' ? (
-          <SuppliersScreen locale={locale} />
-        ) : route === 'customers' ? (
-          <CustomersScreen locale={locale} />
-        ) : route === 'customer-statuses' ? (
-          <CustomerStatusesScreen locale={locale} />
-        ) : route === 'organization' ? (
-          <OrganizationScreen locale={locale} />
-        ) : (
-          <DashboardScreen locale={locale} />
-        )}
+        {/* Keyed by route: a broken screen leaves the navigation usable, and going elsewhere clears it. */}
+        <ErrorBoundary
+          key={route}
+          fallback={(retryScreen) => (
+            <Banner tone="danger" label={t('common.error')} actions={
+              <button type="button" className="button button--small" onClick={retryScreen}>{t('common.retry')}</button>
+            }>{t('crash.screen')}</Banner>
+          )}
+        >
+          {route === 'products' ? (
+            <ProductsScreen locale={locale} />
+          ) : route === 'suppliers' ? (
+            <SuppliersScreen locale={locale} />
+          ) : route === 'customers' ? (
+            <CustomersScreen locale={locale} />
+          ) : route === 'customer-statuses' ? (
+            <CustomerStatusesScreen locale={locale} />
+          ) : route === 'organization' ? (
+            <OrganizationScreen locale={locale} />
+          ) : (
+            <DashboardScreen locale={locale} />
+          )}
+        </ErrorBoundary>
       </AppShell>
     </AppRuntimeContext.Provider>
   )

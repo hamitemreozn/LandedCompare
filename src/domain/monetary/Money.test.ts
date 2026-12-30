@@ -54,6 +54,18 @@ describe('Money', () => {
     expect(() => Money.fromString('Infinity', 'USD')).toThrow(InvalidDecimalError)
   })
 
+  it('rejects notations decimal.js would read as a different-looking amount', () => {
+    for (const text of ['0x10', '0b11', '0o7', '1e3', '1_000', '+5', '.5', '5.', ' 5', '5\n', '1,5', '--5']) {
+      expect(() => Money.fromString(text, 'USD'), JSON.stringify(text)).toThrow(InvalidDecimalError)
+    }
+  })
+
+  it('accepts plain digits, a sign, and leading or trailing zeros', () => {
+    for (const [text, canonical] of [['0', '0'], ['-5', '-5'], ['007', '7'], ['1.20', '1.2']]) {
+      expect(Money.fromString(text, 'USD').toDecimalString()).toBe(canonical)
+    }
+  })
+
   it('rejects a raw JS number even if the type system is bypassed', () => {
     // Simulates a caller (e.g. untyped JS, or a lax `any`) trying to feed a
     // number that may already carry native binary floating-point error

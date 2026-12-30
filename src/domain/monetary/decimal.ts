@@ -53,6 +53,8 @@ export class InvalidDecimalError extends Error {
   }
 }
 
+const PLAIN_DECIMAL = /^-?\d+(?:\.\d+)?$/
+
 /**
  * Parses a canonical decimal string into an exact Decimal. Deliberately
  * typed and runtime-checked to accept only `string` — a raw JS `number`
@@ -60,9 +62,14 @@ export class InvalidDecimalError extends Error {
  * is rejected rather than silently coerced. Also rejects empty/malformed
  * input, NaN, and Infinity so callers never silently receive a non-finite
  * monetary value.
+ *
+ * The accepted form is plain digits with an optional leading `-` and an
+ * optional `.digits`. decimal.js itself accepts more — `0x10` (16), `0b11`,
+ * `1e3`, `1_000`, `.5` — and none of those is something a person typed as a
+ * price: reading one would turn a mistake into a different amount.
  */
 export function parseExactDecimal(value: string): Decimal {
-  if (typeof value !== 'string' || value.trim() === '') {
+  if (typeof value !== 'string' || !PLAIN_DECIMAL.test(value)) {
     throw new InvalidDecimalError(value)
   }
 
