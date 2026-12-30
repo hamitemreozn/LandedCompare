@@ -30,6 +30,11 @@ working on the new schema in between.
 4. Publish the client on Vercel.
 5. Sign in, download a company backup, and open Teklif Analizi and Stok.
 
+The audit fixes (Audits B and C) edited these five files in place, because none
+of them had been applied anywhere but locally. **Apply them only from a commit
+that contains `supabase/tests/130_audit_b_c.test.sql`**: once pushed, a migration
+file never runs again, and a later correction would need a new one.
+
 There is no downgrade script. Going back means publishing the previous client,
 which ignores the new tables.
 

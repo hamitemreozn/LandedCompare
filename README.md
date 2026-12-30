@@ -16,9 +16,9 @@ company who need to see the same numbers.
 | | 16–20 | stock ledger, purchasing, inbound, reservations, dispatch, count, CSV |
 | | 21 | whole-company backup and restore |
 | | 22, in part | end-to-end scenario, upgrade rehearsal, load timing, accessibility scan |
+| | Audits B and C | run, twelve faults fixed; by the author of the code, so not independent |
 | Not done | 21 | recovery drill against a fresh hosted project |
 | | 22 | Windows and macOS packages; two-machine run; copy review with users |
-| | Audits B and C | independent audits of the ledger and of the whole chain |
 
 What each phase left out is in the
 [Implementation Plan](docs/IMPLEMENTATION_PLAN.md), "Phases 13–22: what was

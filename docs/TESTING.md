@@ -7,9 +7,9 @@ the record of the phase it appears under.
 
 | Suite | Command | Result |
 | --- | --- | --- |
-| Unit and component | `npm run test` | 109 files, 1,497 tests |
-| pgTAP | `npm run db:test` | 12 files, 429 assertions |
-| HTTP security | `npm run test:security` | 20 files, 157 tests |
+| Unit and component | `npm run test` | 110 files, 1,500 tests |
+| pgTAP | `npm run db:test` | 13 files, 468 assertions |
+| HTTP security | `npm run test:security` | 21 files, 161 tests |
 | Hosted posture | `npm run verify:hosted` | 18 checks |
 
 `.github/workflows/ci.yml` runs the first three, plus lint, typecheck, build,
@@ -928,6 +928,8 @@ Each defect was reproduced first; each test fails without its fix.
 | Question | Where it is answered |
 | --- | --- |
 | Is every rule of §11 enforced by the database? | pgTAP `100_*`, `110_*` and `120_*` |
+| Does any of it break when several people do random things at once? | `src/cloud/security/auditStock.security.test.ts`; its burst case fails when the product lock is removed |
+| Every fault Audits B and C found | pgTAP `130_*` |
 | Two people at the same moment: one reservation, one receipt, one code | `src/cloud/security/operations.security.test.ts` |
 | A write in flight, a colleague saving, a lost answer during a restore | `src/cloud/security/portableBackup.security.test.ts` |
 | The whole chain, quote to dispatch, then lost and restored | `src/cloud/security/pilotScenario.security.test.ts` |
