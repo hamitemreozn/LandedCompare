@@ -30,14 +30,16 @@
 /**
  * The rules of stock and documents (docs/DATA_MODEL.md §11), as the server
  * names them in a refusal's `detail`. Each has its own sentence, because each
- * has its own remedy. NEGATIVE_STOCK and RESERVED_STOCK are the two a user may
- * confirm and repeat.
+ * has its own remedy. CONFIRMABLE_REFUSALS are the ones a user may answer with
+ * "yes, that is what happened": the same call is repeated naming them.
  */
 export const OPERATION_REFUSALS = [
   'STATE_CONFLICT',
   'DOCUMENT_IN_USE',
   'NEGATIVE_STOCK',
   'RESERVED_STOCK',
+  'RESERVATION_EXCEEDED',
+  'OVER_SHIPMENT',
   'INSUFFICIENT_AVAILABLE',
   'DISCREPANCY_REASON',
   'OPENING_EXISTS',
@@ -47,6 +49,8 @@ export const OPERATION_REFUSALS = [
   'STOCK_UNIT_LOCKED',
 ] as const
 export type OperationRefusal = (typeof OPERATION_REFUSALS)[number]
+export const CONFIRMABLE_REFUSALS = ['NEGATIVE_STOCK', 'RESERVED_STOCK', 'RESERVATION_EXCEEDED', 'OVER_SHIPMENT'] as const
+export type ConfirmableRefusal = (typeof CONFIRMABLE_REFUSALS)[number]
 
 function isOperationRefusal(value: string): value is OperationRefusal {
   return (OPERATION_REFUSALS as readonly string[]).includes(value)
@@ -210,7 +214,12 @@ export function cloudErrorFromPostgrest(
   }
 
   if (code === SQLSTATE_RAISE_EXCEPTION) {
-    if (isOperationRefusal(detail)) return new CloudError(detail, 'a stock or document rule refused the operation')
+    if (isOperationRefusal(detail)) {
+      // For a confirmable refusal the hint is the stock codes it concerns: the
+      // company's own data, which the question has to name to be answerable.
+      const products = (CONFIRMABLE_REFUSALS as readonly string[]).includes(detail) ? (failure.hint ?? '').trim() : ''
+      return new CloudError(detail, 'a stock or document rule refused the operation', products === '' ? undefined : { products })
+    }
     switch (detail) {
       case 'STALE_WRITE':
         return new CloudError('STALE_WRITE', 'the record changed since it was read')

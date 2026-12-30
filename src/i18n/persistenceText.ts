@@ -99,6 +99,8 @@ export const CLOUD_ERROR_TRANSLATION_KEY: Record<CloudErrorCode, string> = {
   DOCUMENT_IN_USE: 'operations.refusal.DOCUMENT_IN_USE',
   NEGATIVE_STOCK: 'operations.refusal.NEGATIVE_STOCK',
   RESERVED_STOCK: 'operations.refusal.RESERVED_STOCK',
+  RESERVATION_EXCEEDED: 'operations.refusal.RESERVATION_EXCEEDED',
+  OVER_SHIPMENT: 'operations.refusal.OVER_SHIPMENT',
   INSUFFICIENT_AVAILABLE: 'operations.refusal.INSUFFICIENT_AVAILABLE',
   DISCREPANCY_REASON: 'operations.refusal.DISCREPANCY_REASON',
   OPENING_EXISTS: 'operations.refusal.OPENING_EXISTS',

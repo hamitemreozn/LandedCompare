@@ -21,7 +21,7 @@ export const stockRow = (values: Partial<DocumentRow> = {}): DocumentRow => ({
 export const movementRow = (sequence: number, values: Partial<DocumentRow> = {}): DocumentRow => ({
   id: `67000000-0000-4000-8000-${String(sequence).padStart(12, '0')}`, organization_id: ORG, sequence, product_id: IDS.product, sku: 'ELD-M', product_name: 'Eldiven', unit: 'PIECE',
   type: 'OPENING_BALANCE', direction: 'IN', quantity: '100', occurred_on: '2026-12-01', recorded_at: stamps.created_at, reason: null, note: null, source_kind: 'OPENING',
-  document_id: null, document_code: null, party_name: null, reversal_of_movement_id: null, reversed_by_movement_id: null, negative_confirmed: false, balance_after: '100', ...values,
+  document_id: null, document_code: null, party_name: null, reversal_of_movement_id: null, reversed_by_movement_id: null, negative_confirmed: false, reserved_confirmed: false, balance_after: '100', ...values,
 })
 
 export const orderRow = (values: Partial<DocumentRow> = {}): DocumentRow => ({
@@ -29,7 +29,7 @@ export const orderRow = (values: Partial<DocumentRow> = {}): DocumentRow => ({
   incoterm: null, payment_terms: null, reference: null, note: null, line_count: 1, total: '50', shipment_progress: 'PARTIAL', receipt_progress: 'NONE', analysis_ref: null,
   lines: [{
     id: IDS.orderLine, productId: IDS.product, sku: 'ELD-M', stockUnit: 'PIECE', description: 'Eldiven', orderedQuantity: '10', orderedUnit: 'BOX', unitsPerOrderedUnit: '100', unitPrice: '5',
-    orderedStockQuantity: '1000', shippedStockQuantity: '400', receivedStockQuantity: '0',
+    orderedStockQuantity: '1000', shippedStockQuantity: '400', receivedStockQuantity: '0', leftToShipStockQuantity: '600',
   }],
   ...values,
 })

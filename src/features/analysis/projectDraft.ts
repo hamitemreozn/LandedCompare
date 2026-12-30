@@ -244,11 +244,16 @@ export function readDraft(draft: ProjectDraft, locale: SupportedLocale): DraftRe
       if (price === undefined || price.unitPrice.trim() === '') continue
       const path = (field: 'unitPrice' | 'quotedUnit' | 'unitsPerQuotedUnit' | 'moq') => errorPath.price(offer.supplierId, line.id, field)
       const unitPrice = exact(path('unitPrice'), price.unitPrice, { required: true, allowZero: true })
-      const pack = exact(path('unitsPerQuotedUnit'), price.unitsPerQuotedUnit)
+      const quotedUnit = text(path('quotedUnit'), price.quotedUnit || line.unit)
+      // A price per box needs to know what a box holds, or it would be compared
+      // as the price of one piece. A piece holds one piece.
+      const packed = quotedUnit !== line.unit.trim()
+      const pack = exact(path('unitsPerQuotedUnit'), price.unitsPerQuotedUnit, { required: packed })
+      if (!packed && pack !== undefined && pack !== '1') errors[path('quotedUnit')] = 'analysis.error.packNeedsUnit'
       const moq = exact(path('moq'), price.moq)
       items.push({
-        id: price.id, requirementId: line.id, unitPrice: unitPrice ?? '0', quotedUnit: text(path('quotedUnit'), price.quotedUnit || line.unit),
-        ...(pack === undefined ? {} : { unitsPerQuotedUnit: pack }), ...(moq === undefined ? {} : { moq }),
+        id: price.id, requirementId: line.id, unitPrice: unitPrice ?? '0', quotedUnit,
+        ...(pack === undefined || !packed ? {} : { unitsPerQuotedUnit: pack }), ...(moq === undefined ? {} : { moq }),
       })
     }
     const terms = {

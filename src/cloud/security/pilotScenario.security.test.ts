@@ -77,7 +77,7 @@ it('quote → order → shipment → receipt → reservation → dispatch → re
   ])
 
   const backup = await readCompanyBackup((await exportOrganizationBackup(office, org)).json)
-  await depot.operations.postMovement(org, { id: id(), productId: gloves, type: 'NEGATIVE_ADJUSTMENT', quantity: '700', reason: 'LOSS', occurredOn: today, confirmNegative: true })
+  await depot.operations.postMovement(org, { id: id(), productId: gloves, type: 'NEGATIVE_ADJUSTMENT', quantity: '700', reason: 'LOSS', occurredOn: today, confirmed: ['NEGATIVE_STOCK'] })
   expect(await restoreOrganization(office, org, backup, id())).toMatchObject({ kind: 'RESTORED', reopened: true })
   expect(await stock()).toEqual(['765', '350', '415', '0'])
   expect((await office.operations.listMovements(org)).map((row) => row.balanceAfter)).toEqual(['1000', '750', '770', '765'])

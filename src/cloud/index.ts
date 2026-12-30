@@ -42,11 +42,14 @@ export {
 
 export {
   CloudError,
+  CONFIRMABLE_REFUSALS,
+  OPERATION_REFUSALS,
   cloudErrorFromPostgrest,
   cloudErrorFromTransport,
   isCloudError,
   type CloudErrorCode,
   type CloudErrorDetails,
+  type ConfirmableRefusal,
   type PostgrestContext,
   type PostgrestFailure,
 } from './errors'

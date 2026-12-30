@@ -80,12 +80,12 @@ function LoadedShipment({ shipment, locale, onStored, onReload }: {
   })
   const setLine = (id: string, patch: Partial<LineDraft>) => setLines((current) => current.map((line) => (line.id === id ? { ...line, ...patch } : line)))
 
-  const save = () => action.run(async () => {
+  const save = () => action.run(async (confirmed) => {
     const cleaned: InboundTracking = {
       ...Object.fromEntries([...DATES, ...TEXTS].map((field) => [field, optionalText(tracking[field])])),
       ...(tracking.transportMode === '' ? {} : { transportMode: tracking.transportMode as TransportMode }),
     }
-    onStored(await gateway.operations.updateInboundShipment(organization.id, shipment.id, shipment.version, cleaned, linesEditable ? content : undefined))
+    onStored(await gateway.operations.updateInboundShipment(organization.id, shipment.id, shipment.version, cleaned, linesEditable ? content : undefined, confirmed))
   })
   const setStatus = (status: InboundStatus, date?: string) => action.run(async () => {
     onStored(await gateway.operations.setInboundShipmentStatus(organization.id, shipment.id, shipment.version, status, date))
@@ -186,7 +186,7 @@ function Receipts({ shipment, locale, action, disabled, onStored }: {
   const { t } = useTranslation()
   const { gateway, organization } = useAppRuntime()
   const reverse = (receipt: WarehouseReceipt) => action.run(async (confirmed) => {
-    onStored(await gateway.operations.reverseReceipt(organization.id, { id: crypto.randomUUID(), receiptId: receipt.id, expectedVersion: shipment.version, confirmNegative: confirmed }))
+    onStored(await gateway.operations.reverseReceipt(organization.id, { id: crypto.randomUUID(), receiptId: receipt.id, expectedVersion: shipment.version, confirmed }))
   })
   return (
     <section className="card">

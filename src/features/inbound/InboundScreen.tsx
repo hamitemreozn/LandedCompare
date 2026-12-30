@@ -48,9 +48,9 @@ function NewShipmentCard({ onCancel }: { readonly onCancel: () => void }) {
   const action = useAction()
   const load = useCallback(async () => (await gateway.operations.listPurchaseOrders(organization.id)).filter((order) => order.status === 'ORDERED' && order.shipmentProgress !== 'FULL'), [gateway, organization.id])
   const orders = useLoaded(load)
-  const create = () => action.run(async () => {
+  const create = () => action.run(async (confirmed) => {
     const order = await gateway.operations.readPurchaseOrder(organization.id, orderId)
-    const shipment = await gateway.operations.createInboundShipment(organization.id, crypto.randomUUID(), order.supplierId, {}, linesLeftToShip(order))
+    const shipment = await gateway.operations.createInboundShipment(organization.id, crypto.randomUUID(), order.supplierId, {}, linesLeftToShip(order), confirmed)
     navigateTo(hrefFor('inbound', shipment.id))
   })
   return (
@@ -67,6 +67,7 @@ function NewShipmentCard({ onCancel }: { readonly onCancel: () => void }) {
         <button type="button" className="button" disabled={action.busy} onClick={onCancel}>{t('common.cancel')}</button>
         <button type="button" className="button button--primary" disabled={action.busy || orderId === ''} onClick={create}>{t('operations.order.newShipment')}</button>
       </div>
+      {action.dialog}
     </section>
   )
 }

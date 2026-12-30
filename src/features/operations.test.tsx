@@ -43,7 +43,8 @@ describe('stock', () => {
       documents.put('stock', stockRow())
       documents.put('inventory_movements', movementRow(1))
       documents.on('post_stock_movement', (input) => {
-        if (input.p_confirm_negative !== true) throw new CloudError('NEGATIVE_STOCK', 'negative')
+        const confirmed = input.p_confirmed as string[]
+        if (!confirmed.includes('NEGATIVE_STOCK')) throw new CloudError('NEGATIVE_STOCK', 'negative', { products: 'ELD-M' })
         return stockRow({ physical: '-20' })
       })
     })
@@ -55,12 +56,12 @@ describe('stock', () => {
     await enter(/^Miktar \(Adet\)/, '120')
     await click('Kaydet')
     const dialog = await screen.findByRole('dialog', { name: 'Yine de devam edilsin mi?' })
-    expect(within(dialog).getByText(/sıfırın altına/)).toBeInTheDocument()
+    expect(within(dialog).getByText(/sıfırın altına.*Ürünler: ELD-M/)).toBeInTheDocument()
     await click('Yine de yap', dialog)
     await waitFor(() => expect(calls('post_stock_movement')).toHaveLength(2))
     const [first, second] = calls('post_stock_movement')
-    expect(first).toMatchObject({ p_type: 'NEGATIVE_ADJUSTMENT', p_quantity: '120', p_reason: 'CORRECTION', p_confirm_negative: false })
-    expect(second).toEqual({ ...first, p_confirm_negative: true })
+    expect(first).toMatchObject({ p_type: 'NEGATIVE_ADJUSTMENT', p_quantity: '120', p_reason: 'CORRECTION', p_confirmed: [] })
+    expect(second).toEqual({ ...first, p_confirmed: ['NEGATIVE_STOCK'] })
   })
 
   it('sends a count with the quantity it was counted against', async () => {
@@ -177,6 +178,27 @@ describe('reservations and dispatch', () => {
     await click('Sevk et')
     await click('Sevk et', screen.getByRole('dialog'))
     expect(await screen.findByText('Sevk edildi')).toBeInTheDocument()
-    expect(calls('dispatch_outbound_shipment')).toMatchObject([{ p_expected_version: 2, p_confirm_shortfall: false }])
+    expect(calls('dispatch_outbound_shipment')).toMatchObject([{ p_expected_version: 2, p_confirmed: [] }])
+  })
+
+  it('asks about each risk of a dispatch on its own, and a no to the second sends nothing', async () => {
+    await open(`#/outbound/${IDS.outbound}`, ({ documents }) => {
+      documents.put('stock', stockRow())
+      documents.put('outbound_shipments', outboundRow())
+      documents.on('dispatch_outbound_shipment', (input) => {
+        const confirmed = input.p_confirmed as string[]
+        if (!confirmed.includes('NEGATIVE_STOCK')) throw new CloudError('NEGATIVE_STOCK', 'x', { products: 'IGN-21' })
+        if (!confirmed.includes('RESERVED_STOCK')) throw new CloudError('RESERVED_STOCK', 'x', { products: 'ELD-M' })
+        return documents.put('outbound_shipments', outboundRow({ version: 2, status: 'DISPATCHED', dispatched_on: '2026-12-30' }))
+      })
+    })
+    await click('Sevk et')
+    await click('Sevk et', screen.getByRole('dialog'))
+    expect(await screen.findByText(/sıfırın altına.*IGN-21/)).toBeInTheDocument()
+    await click('Yine de yap')
+    expect(await screen.findByText(/ayrılmış stoğu.*ELD-M/)).toBeInTheDocument()
+    await click('İptal', screen.getByRole('dialog'))
+    expect(calls('dispatch_outbound_shipment').map((call) => call.p_confirmed)).toEqual([[], ['NEGATIVE_STOCK']])
+    expect(screen.queryByText('Sevk edildi')).toBeNull()
   })
 })

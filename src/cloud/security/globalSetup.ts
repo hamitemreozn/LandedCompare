@@ -121,22 +121,36 @@ export default async function setup(
  * schema (401, `permission denied for schema api`), which is itself one of the
  * properties the suite goes on to assert; anything 5xx or `PGRST002` means not
  * ready yet.
+ *
+ * One good answer is not enough: the containers restart one after another, so
+ * an answer can come from a server about to go down, or from one still holding
+ * the schema of the previous database. It has to stay good for two seconds,
+ * for the Auth server too, and to know a function of the newest migration.
  */
 async function waitForDataApi(apiUrl: string, publishableKey: string): Promise<void> {
   const deadline = Date.now() + 90_000
   let last = 'no response'
+  let steady = 0
 
   while (Date.now() < deadline) {
     try {
-      const response = await fetch(`${apiUrl}/rest/v1/organizations?select=id&limit=1`, {
-        headers: { apikey: publishableKey },
-      })
-      const body = await response.text()
-      if (response.status < 500 && !body.includes('PGRST002')) {
-        return
+      const headers = { apikey: publishableKey }
+      const answers = await Promise.all([
+        fetch(`${apiUrl}/rest/v1/organizations?select=id&limit=1`, { headers }),
+        fetch(`${apiUrl}/rest/v1/rpc/export_stock_movements`, { method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_organization_id: null }) }),
+        fetch(`${apiUrl}/auth/v1/health`, { headers }),
+      ])
+      const bodies = await Promise.all(answers.map((answer) => answer.text()))
+      const bad = answers.findIndex((answer, index) => answer.status >= 500 || /PGRST00\d|PGRST202/.test(bodies[index]!))
+      if (bad < 0) {
+        steady += 1
+        if (steady >= 5) return
+      } else {
+        steady = 0
+        last = `${answers[bad]!.status} ${bodies[bad]!.slice(0, 120)}`
       }
-      last = `${response.status} ${body.slice(0, 120)}`
     } catch (cause) {
+      steady = 0
       last = cause instanceof Error ? cause.message : String(cause)
     }
     await new Promise((resolve) => setTimeout(resolve, 500))

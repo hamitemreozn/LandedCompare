@@ -179,6 +179,7 @@ export const analysisTr = {
   },
   error: {
     minorUnit: '0 ile 8 arasında bir tam sayı yazın.',
+    packNeedsUnit: 'Fiyat bir paket içinse birimi de değiştirin (örneğin Kutu).',
     discountOverHundred: 'İndirim %100’ü aşamaz.',
     percentageBase: 'Bu satır için bu yüzde tabanı kullanılamaz.',
   },
@@ -348,6 +349,7 @@ export const analysisEn: AnalysisText = {
   },
   error: {
     minorUnit: 'Enter a whole number from 0 to 8.',
+    packNeedsUnit: 'If the price is for a pack, change the unit too (for example Box).',
     discountOverHundred: 'A discount cannot exceed 100%.',
     percentageBase: 'This percentage base is not available for this row.',
   },

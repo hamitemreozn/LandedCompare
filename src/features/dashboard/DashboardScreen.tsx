@@ -75,8 +75,8 @@ export function DashboardScreen({ locale }: { readonly locale: SupportedLocale }
   ]
   const count = <T extends { readonly status: string }>(rows: readonly T[], ...statuses: readonly string[]) => rows.filter((row) => statuses.includes(row.status)).length
   const work = summary === undefined ? [] : [
-    { route: 'purchases', label: 'openOrders', value: count(summary.orders, 'ORDERED'), meta: t('operations.dashboard.drafts', { count: count(summary.orders, 'DRAFT') }) },
-    { route: 'inbound', label: 'onTheWay', value: count(summary.inbound, 'IN_TRANSIT', 'IN_CUSTOMS', 'ARRIVED'), meta: t('operations.dashboard.inCustoms', { count: count(summary.inbound, 'IN_CUSTOMS') }) },
+    { route: 'purchases', label: 'openOrders', value: count(summary.orders.filter((row) => row.receiptProgress !== 'FULL'), 'ORDERED'), meta: t('operations.dashboard.drafts', { count: count(summary.orders, 'DRAFT') }) },
+    { route: 'inbound', label: 'onTheWay', value: count(summary.inbound.filter((row) => row.receiptProgress !== 'FULL'), 'IN_TRANSIT', 'IN_CUSTOMS', 'ARRIVED'), meta: t('operations.dashboard.inCustoms', { count: count(summary.inbound, 'IN_CUSTOMS') }) },
     { route: 'outbound', label: 'toDispatch', value: count(summary.outbound, 'DRAFT'), meta: t('operations.dashboard.reservations', { count: summary.reservations.filter((row) => row.status === 'ACTIVE' && row.remainingQuantity !== '0').length }) },
     { route: 'inventory', label: 'shortStock', value: summary.stock.filter((row) => row.available.startsWith('-')).length, meta: t('operations.dashboard.shortStockHint') },
   ] as const
