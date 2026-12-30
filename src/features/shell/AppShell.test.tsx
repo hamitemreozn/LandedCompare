@@ -106,9 +106,11 @@ describe('the breadcrumb', () => {
 describe('the account menu', () => {
   it('shows organisation and user in the topbar without needing to open it', async () => {
     harness = await renderApp({ locale: 'en' })
-    const trigger = screen.getByRole('button', { name: 'Account menu' })
+    const trigger = screen.getByRole('button', { name: /^Account menu/ })
     expect(trigger).toHaveTextContent('Test Owner')
     expect(trigger).toHaveTextContent('Test Company')
+    // What is visible must be part of what is spoken (WCAG 2.5.3).
+    expect(trigger).toHaveAccessibleName(/Test Owner.*Test Company/)
   })
 
   it('is closed by default: no permanently visible language control, no full-width collapse row', async () => {
@@ -126,7 +128,7 @@ describe('the account menu', () => {
 
   it('shows no letter-initial avatar', async () => {
     harness = await renderApp({ locale: 'en' })
-    const trigger = screen.getByRole('button', { name: 'Account menu' })
+    const trigger = screen.getByRole('button', { name: /^Account menu/ })
 
     expect(trigger.querySelector('.account-menu__avatar')).toBeNull()
     // The narrow-viewport fallback icon exists but is not what desktop shows.
@@ -135,7 +137,7 @@ describe('the account menu', () => {
 
   it('opens on the trigger and closes on Escape, returning focus to the trigger', async () => {
     harness = await renderApp({ locale: 'en' })
-    const trigger = screen.getByRole('button', { name: 'Account menu' })
+    const trigger = screen.getByRole('button', { name: /^Account menu/ })
 
     await harness.user.click(trigger)
     expect(trigger).toHaveAttribute('aria-expanded', 'true')
@@ -376,7 +378,7 @@ describe('F12.7-01 — mobile drawer accessibility', () => {
     await harness.user.click(screen.getByRole('button', { name: 'Open menu' }))
     expect(main).toHaveAttribute('inert')
 
-    const backgroundControl = within(main as HTMLElement).getByRole('button', { name: 'Account menu' })
+    const backgroundControl = within(main as HTMLElement).getByRole('button', { name: /^Account menu/ })
     backgroundControl.focus()
     expect(document.activeElement).not.toBe(backgroundControl)
 

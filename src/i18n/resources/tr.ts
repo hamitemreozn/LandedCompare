@@ -1,5 +1,6 @@
 import { analysisTr } from './analysis'
 import { operationsTr } from './operations'
+import { recoveryTr } from './recovery'
 import type { TranslationResource } from './types'
 
 const tr: TranslationResource = {
@@ -298,17 +299,6 @@ const tr: TranslationResource = {
       startedAt: 'Başlangıç',
       clear: 'Temizle',
     },
-    backup: {
-      title: 'Şirket yedeği',
-      body: 'Bu şirketin tüm ürünlerini, tedarikçilerini, müşterilerini, müşteri durumlarını ve kullanıcı listesini içeren tek bir dosya indirir. Dosyayı bu bilgisayar dışında bir yerde saklayın.',
-      scope: 'Parola veya giriş bilgisi içermez. Tam bir sunucu yedeği değildir: kullanıcı hesaplarını veya sunucunun kendisini geri yükleyemez.',
-      integrity: 'Dosya, bozulmayı veya eksilmeyi tespit eden bir sağlama değeri taşır. Dosyayı kimin oluşturduğunu kanıtlamaz.',
-      export: 'Şirket yedeğini indir',
-      exporting: 'Yedek hazırlanıyor…',
-      done: '{{filename}} yedeği hazırlandı ve indirilmek üzere tarayıcıya verildi.',
-      counts: '{{products}} ürün, {{suppliers}} tedarikçi, {{customers}} müşteri, {{customerStatuses}} müşteri durumu, {{members}} kullanıcı.',
-      failed: 'Yedek oluşturulamadı. Hiçbir dosya üretilmedi.',
-    },
   },
   dashboard: {
     title: 'Genel Bakış',
@@ -467,6 +457,7 @@ const tr: TranslationResource = {
   },
   analysis: analysisTr,
   operations: operationsTr,
+  recovery: recoveryTr,
   quote: {
     quote: 'Teklif',
     currency: 'Para Birimi',

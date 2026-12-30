@@ -47,6 +47,7 @@ function fakeGateway(state: FakeState = {}): DataGateway {
     admin: {} as DataGateway['admin'],
     projects: {} as DataGateway['projects'],
     operations: {} as DataGateway['operations'],
+    recovery: {} as DataGateway['recovery'],
     currentUserId: async () => {
       if (state.failWith) {
         throw state.failWith
@@ -307,6 +308,7 @@ function replacedMidBoot(switches: number): { gateway: DataGateway; identityRead
       admin: {} as DataGateway['admin'],
     projects: {} as DataGateway['projects'],
     operations: {} as DataGateway['operations'],
+    recovery: {} as DataGateway['recovery'],
       currentUserId: async () => { reads += 1; return who() },
       identity: {
         readOwnProfile: async () => {

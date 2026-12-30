@@ -25,13 +25,25 @@ collected in §13; the rest of this document is unaffected, and where a section
 says "the persistence layer" it should now be read as "the storage layer,
 whichever it currently is".
 
-**Implementation status after Phase 9.** Products, suppliers and customers have
-record shapes, validators, typed stores and screens; `Project` (with its
-requirements and quotes), `InventoryMovement`, settings, counters and database
-metadata have record shapes and validators. Purchase orders, shipments, receipts
-and reservations have stores and no records yet. No stock arithmetic, no lifecycle
-transition and no invariant from §11 beyond I18 is enforced in code; those arrive
-with Phase 16 onward, against PostgreSQL.
+**Implementation status after Phase 21.** Every entity below exists in PostgreSQL
+(`supabase/migrations/`), and the invariants of §11 are enforced there. Where
+the implementation differs from the text below, this list is right:
+
+- **Abandoned drafts are `CANCELLED`, not deleted.** No business document has a
+  delete path.
+- **A movement carries `occurred_on`, a business date**, beside the server's
+  `recorded_at`. Nobody at the door knows the minute.
+- **The running balance follows recording order** (`sequence`), as the history
+  is displayed; a backdated movement does not rewrite earlier balances.
+- **A movement's source is a foreign key** to its receipt line or dispatch line
+  rather than a `(kind, id)` pair, so it cannot point at nothing.
+- **A `CLOSED` order can be reopened** to `ORDERED`: closing stops counting the
+  undelivered rest as on order, and late goods do arrive.
+- **Posting a receipt marks the shipment `ARRIVED`.**
+- **A dispatch is undone by a reversal document**, which returns the stock and
+  the reservation together.
+- **Going below zero, or into reserved stock, needs a confirmation** the server
+  asks for and records (`NEGATIVE_STOCK`, `RESERVED_STOCK`).
 
 ---
 

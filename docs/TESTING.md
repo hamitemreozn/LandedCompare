@@ -7,9 +7,9 @@ the record of the phase it appears under.
 
 | Suite | Command | Result |
 | --- | --- | --- |
-| Unit and component | `npm run test` | 104 files, 1,454 tests |
-| pgTAP | `npm run db:test` | 9 files, 256 assertions |
-| HTTP security | `npm run test:security` | 17 files, 144 tests |
+| Unit and component | `npm run test` | 109 files, 1,497 tests |
+| pgTAP | `npm run db:test` | 12 files, 429 assertions |
+| HTTP security | `npm run test:security` | 20 files, 157 tests |
 | Hosted posture | `npm run verify:hosted` | 18 checks |
 
 `.github/workflows/ci.yml` runs the first three, plus lint, typecheck, build,
@@ -922,3 +922,28 @@ Each defect was reproduced first; each test fails without its fix.
 | Signing out on an unstable connection could end the person's sessions on every device: the first request lost, the follow-up revoking all of them | `src/cloud/security/offlineLogout.security.test.ts`, against real GoTrue |
 | After a saved password whose next step failed, retrying the same password was refused | the same file, "choosing a password that is already in place"; `src/App.test.tsx`, "choosing a password", for the wording |
 | The engine read `0x10` as 16 and `1_000` as 1000 | `src/domain/monetary/Money.test.ts` |
+
+## Phases 13–22
+
+| Question | Where it is answered |
+| --- | --- |
+| Is every rule of §11 enforced by the database? | pgTAP `100_*`, `110_*` and `120_*` |
+| Two people at the same moment: one reservation, one receipt, one code | `src/cloud/security/operations.security.test.ts` |
+| A write in flight, a colleague saving, a lost answer during a restore | `src/cloud/security/portableBackup.security.test.ts` |
+| The whole chain, quote to dispatch, then lost and restored | `src/cloud/security/pilotScenario.security.test.ts` |
+
+Measured once by hand on 30 December 2026, on the development machine against
+the local stack, with 3,000 products, 3,000 orders and 60,000 movements. No test
+guards these figures, and the hosted Free plan will be slower.
+
+| | Time |
+| --- | --- |
+| Dashboard, all its lists | 0.25 s |
+| Stock list; order list | 0.2 s each |
+| Every movement, for CSV | 1.0 s (17.6 s before it became one query) |
+| Company backup, 44 MB | 5.2 s |
+| Restore of that backup | 8.6 s |
+
+The accessibility scan (axe-core) of fifteen screens at desktop and phone width
+was also by hand; the one violation it found is fixed and has a test. Upgrading
+the live schema version with rows in it left those rows byte-identical.

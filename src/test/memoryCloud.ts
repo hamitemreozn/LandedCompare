@@ -17,6 +17,7 @@ import {
 } from '../cloud'
 import type { DocumentClient, DocumentRow } from '../cloud/documents'
 import { createOperationsGateway } from '../cloud/operations'
+import { createRecoveryGateway } from '../cloud/recovery'
 import { createProjectGateway } from '../cloud/projects'
 import { createMemoryDocuments, type MemoryDocuments } from './memoryDocuments'
 
@@ -240,6 +241,7 @@ export function createMemoryCloudGateway(options: {
         .filter((row) => row[page.column] === page.value && (page.before === undefined || Number(row[page.orderBy]) < page.before))
         .sort((left, right) => Number(right[page.orderBy]) - Number(left[page.orderBy])).slice(0, page.limit)
     },
+    async whole(_name, organizationId) { requireActive(organizationId); return documents.rows('inventory_movements', organizationId).sort((left, right) => Number(left.sequence) - Number(right.sequence)) },
     async write(name, organizationId, parameters) { requireActive(organizationId); return documents.call(name, organizationId, parameters) as DocumentRow },
   }
 
@@ -247,6 +249,8 @@ export function createMemoryCloudGateway(options: {
     documents,
     projects: createProjectGateway(documentClient),
     operations: createOperationsGateway(documentClient),
+    // Every recovery call is an RPC a test defines with `documents.on`.
+    recovery: createRecoveryGateway(async (organizationId, name, parameters) => { failure(); requireActive(organizationId); return documents.call(name, organizationId, parameters) }),
     records: { products, suppliers, customers, customerStatuses },
     recordsFor,
     organizations,

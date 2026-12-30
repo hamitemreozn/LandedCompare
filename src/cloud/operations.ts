@@ -369,8 +369,7 @@ export function createOperationsGateway(client: DocumentClient): OperationsGatew
     listProductMovements: async (organizationId, productId, page) =>
       (await client.newest('inventory_movements', organizationId, { column: 'product_id', value: productId, orderBy: 'sequence', ...page }))
         .map((row) => documentFromRow<StockMovement>(row)),
-    listMovements: async (organizationId) =>
-      (await listed<StockMovement>('inventory_movements', '*', organizationId)).sort((left, right) => left.sequence - right.sequence),
+    listMovements: async (organizationId) => (await client.whole('export_stock_movements', organizationId)).map((row) => documentFromRow<StockMovement>(row)),
     postMovement: (organizationId, input) => write('post_stock_movement', organizationId, {
       p_id: input.id, p_product_id: input.productId, p_type: input.type, p_quantity: input.quantity, p_occurred_on: input.occurredOn, p_reason: text(input.reason),
       p_outbound_shipment_line_id: input.outboundShipmentLineId ?? null, p_note: text(input.note), p_confirm_negative: input.confirmNegative === true,

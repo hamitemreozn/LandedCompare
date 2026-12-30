@@ -102,7 +102,7 @@ describe('the boot gate', () => {
     await user.type(screen.getByLabelText('Parola'), 'LocalOnly!1')
     await user.click(screen.getByRole('button', { name: 'Giriş yap' }))
     expect(await screen.findByRole('navigation', { name: 'Ana menü' })).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Hesap menüsü' }))
+    await user.click(screen.getByRole('button', { name: /^Hesap menüsü/ }))
     await user.click(screen.getByRole('button', { name: 'Çıkış yap' }))
     expect(await screen.findByRole('heading', { name: 'Giriş yap' })).toBeInTheDocument()
     view.unmount()

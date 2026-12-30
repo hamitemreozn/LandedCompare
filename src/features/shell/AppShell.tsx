@@ -35,7 +35,7 @@ export function AppShell({
   readonly children: ReactNode
 }) {
   const { t } = useTranslation()
-  const { organization, profile, role, choices, previousSelectionUnavailable } = useAppRuntime()
+  const { organization, organizationLocked, profile, role, choices, previousSelectionUnavailable } = useAppRuntime()
   const { collapsed, toggle } = useSidebarCollapsed()
   const isMobile = useIsMobileViewport()
 
@@ -128,6 +128,7 @@ export function AppShell({
               {t('shell.previousSelectionUnavailable', { organization: organization.name })}
             </Banner>
           ) : null}
+          {organizationLocked ? <Banner tone="warning" label={t('common.warning')}>{t('cloudError.organizationLocked')}</Banner> : null}
           {children}
         </main>
       </div>

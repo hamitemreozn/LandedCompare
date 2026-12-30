@@ -278,7 +278,7 @@ export function serialiseCloudBackup(envelope: CloudBackupEnvelope): string {
 // Reading — structural validation, in a fixed order, each step with its own code
 // ---------------------------------------------------------------------------
 
-function envelopeFailure(reason: string, details: Record<string, string | number> = {}): BackupError {
+export function envelopeFailure(reason: string, details: Record<string, string | number> = {}): BackupError {
   return new BackupError('BACKUP_ENVELOPE_INVALID', `Organisation backup envelope is invalid: ${reason}`, {
     details: { reason, ...details },
   })
@@ -290,15 +290,15 @@ function recordFailure(section: string, index: number, field: string, reason: st
   })
 }
 
-function isObject(value: unknown): value is Record<string, unknown> {
+export function isObject(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
 }
 
-function exactKeys(value: Record<string, unknown>, allowed: readonly string[]): string | undefined {
+export function exactKeys(value: Record<string, unknown>, allowed: readonly string[]): string | undefined {
   return Object.keys(value).find((key) => !allowed.includes(key))
 }
 
-function isNonNegativeInteger(value: unknown): value is number {
+export function isNonNegativeInteger(value: unknown): value is number {
   return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0
 }
 
@@ -464,17 +464,8 @@ export interface ParseCloudBackupOptions {
   readonly digestProvider?: DigestProvider
 }
 
-/**
- * Reads an organisation backup and proves it is complete and well formed, or
- * refuses it with a specific code. Accepts the file's text or an already
- * parsed value.
- *
- * Order: size and depth before parsing; prototype-safe parsing; magic;
- * wrapper version; kind; the manifest; the data sections' presence; counts
- * against the payload; the checksum; then every record, with duplicate ids,
- * order and the customer → status references. Nothing is repaired.
- */
-export async function parseCloudBackup(input: string | unknown, options: ParseCloudBackupOptions = {}): Promise<ParsedCloudBackup> {
+/** Size, depth, safe parsing, and whether this is a company backup of a payload version in `supported`. */
+export function openCloudBackup(input: string | unknown, supported: readonly number[]): { readonly value: Record<string, unknown>; readonly schemaVersion: number } {
   let value: unknown = input
   if (typeof input === 'string') {
     assertTextWithinSizeLimit(input)
@@ -501,15 +492,19 @@ export async function parseCloudBackup(input: string | unknown, options: ParseCl
   if (typeof value.schemaVersion !== 'number' || !Number.isSafeInteger(value.schemaVersion) || value.schemaVersion < 1) {
     throw envelopeFailure('schemaVersion must be a positive integer')
   }
-  if (!SUPPORTED_CLOUD_BACKUP_SCHEMA_VERSIONS.includes(value.schemaVersion)) {
-    const newest = Math.max(...SUPPORTED_CLOUD_BACKUP_SCHEMA_VERSIONS)
+  if (!supported.includes(value.schemaVersion)) {
+    const newest = Math.max(...supported)
     throw new BackupError(
       value.schemaVersion > newest ? 'BACKUP_SCHEMA_TOO_NEW' : 'BACKUP_SCHEMA_UNSUPPORTED',
       `This build does not read organisation backup payload version ${value.schemaVersion}`,
-      { details: { schemaVersion: value.schemaVersion, supported: SUPPORTED_CLOUD_BACKUP_SCHEMA_VERSIONS.join(',') } },
+      { details: { schemaVersion: value.schemaVersion, supported: supported.join(',') } },
     )
   }
+  return { value, schemaVersion: value.schemaVersion }
+}
 
+/** The manifest fields every payload version shares. */
+export function readHeader(value: Record<string, unknown>): Pick<CloudBackupManifest, 'compatibility' | 'appVersion' | 'createdAt' | 'source'> {
   const compatibility = value.compatibility
   if (!isObject(compatibility) || exactKeys(compatibility, ['cloudSchemaMigration']) !== undefined ||
       typeof compatibility.cloudSchemaMigration !== 'string' || !MIGRATION_ID.test(compatibility.cloudSchemaMigration)) {
@@ -524,7 +519,44 @@ export async function parseCloudBackup(input: string | unknown, options: ParseCl
       typeof source.exportedBy !== 'string' || !UUID.test(source.exportedBy)) {
     throw envelopeFailure('source must name the organisation and the exporting user by id')
   }
-  const organizationId = source.organizationId
+  return {
+    compatibility: { cloudSchemaMigration: compatibility.cloudSchemaMigration }, appVersion: value.appVersion, createdAt: value.createdAt,
+    source: { organizationId: source.organizationId, exportedBy: source.exportedBy },
+  }
+}
+
+export function readChecksum(value: Record<string, unknown>): string {
+  const integrity = value.integrity
+  if (!isObject(integrity) || exactKeys(integrity, ['algorithm', 'scope', 'value']) !== undefined ||
+      integrity.algorithm !== CHECKSUM_ALGORITHM || integrity.scope !== CLOUD_INTEGRITY_SCOPE || !isChecksumShape(integrity.value)) {
+    throw envelopeFailure('integrity must be a SHA-256 over data')
+  }
+  return integrity.value
+}
+
+export async function verifyChecksum(data: unknown, expected: string, digestProvider?: DigestProvider): Promise<void> {
+  const actualChecksum = await sha256Hex(canonicalize(data, 'data'), digestProvider)
+  if (actualChecksum !== expected) {
+    throw new BackupError('BACKUP_CHECKSUM_MISMATCH', 'The organisation backup failed its integrity check; it is corrupt, truncated or edited', {
+      details: { expected: expected, actual: actualChecksum, algorithm: CHECKSUM_ALGORITHM },
+    })
+  }
+}
+
+/**
+ * Reads an organisation backup and proves it is complete and well formed, or
+ * refuses it with a specific code. Accepts the file's text or an already
+ * parsed value.
+ *
+ * Order: size and depth before parsing; prototype-safe parsing; magic;
+ * wrapper version; kind; the manifest; the data sections' presence; counts
+ * against the payload; the checksum; then every record, with duplicate ids,
+ * order and the customer → status references. Nothing is repaired.
+ */
+export async function parseCloudBackup(input: string | unknown, options: ParseCloudBackupOptions = {}): Promise<ParsedCloudBackup> {
+  const { value, schemaVersion } = openCloudBackup(input, SUPPORTED_CLOUD_BACKUP_SCHEMA_VERSIONS)
+  const header = readHeader(value)
+  const organizationId = header.source.organizationId
 
   const counts = value.entityCounts
   if (!isObject(counts)) throw envelopeFailure('entityCounts must be an object')
@@ -534,11 +566,7 @@ export async function parseCloudBackup(input: string | unknown, options: ParseCl
     if (!isNonNegativeInteger(counts[section])) throw envelopeFailure('entityCounts must list every section as a non-negative integer', { section })
   }
 
-  const integrity = value.integrity
-  if (!isObject(integrity) || exactKeys(integrity, ['algorithm', 'scope', 'value']) !== undefined ||
-      integrity.algorithm !== CHECKSUM_ALGORITHM || integrity.scope !== CLOUD_INTEGRITY_SCOPE || !isChecksumShape(integrity.value)) {
-    throw envelopeFailure('integrity must be a SHA-256 over data')
-  }
+  const checksum = readChecksum(value)
 
   const data = value.data
   if (!isObject(data)) throw envelopeFailure('data must be an object')
@@ -564,12 +592,7 @@ export async function parseCloudBackup(input: string | unknown, options: ParseCl
     }
   }
 
-  const actualChecksum = await sha256Hex(canonicalize(data, 'data'), options.digestProvider)
-  if (actualChecksum !== integrity.value) {
-    throw new BackupError('BACKUP_CHECKSUM_MISMATCH', 'The organisation backup failed its integrity check; it is corrupt, truncated or edited', {
-      details: { expected: integrity.value, actual: actualChecksum, algorithm: CHECKSUM_ALGORITHM },
-    })
-  }
+  await verifyChecksum(data, checksum, options.digestProvider)
 
   for (const section of CLOUD_BACKUP_SECTIONS) {
     validateSection(section, data[section] as unknown[], organizationId)
@@ -586,13 +609,10 @@ export async function parseCloudBackup(input: string | unknown, options: ParseCl
     magic: CLOUD_BACKUP_MAGIC,
     backupFormatVersion: CLOUD_BACKUP_FORMAT_VERSION,
     kind: CLOUD_BACKUP_KIND,
-    schemaVersion: value.schemaVersion,
-    compatibility: { cloudSchemaMigration: compatibility.cloudSchemaMigration },
-    appVersion: value.appVersion,
-    createdAt: value.createdAt,
-    source: { organizationId, exportedBy: source.exportedBy },
+    schemaVersion,
+    ...header,
     entityCounts: Object.fromEntries(CLOUD_BACKUP_SECTIONS.map((section) => [section, counts[section] as number])) as CloudBackupCounts,
-    integrity: { algorithm: CHECKSUM_ALGORITHM, scope: CLOUD_INTEGRITY_SCOPE, value: integrity.value },
+    integrity: { algorithm: CHECKSUM_ALGORITHM, scope: CLOUD_INTEGRITY_SCOPE, value: checksum },
   }
 
   return {

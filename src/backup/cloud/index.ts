@@ -32,8 +32,6 @@ export {
   type ParsedCloudBackup,
 } from './format'
 
-export {
-  exportOrganizationBackup,
-  type CloudBackupArtifact,
-  type ExportOrganizationOptions,
-} from './exportOrganization'
+export * from './company'
+export { exportOrganizationBackup, exportRestoreArchive, type CompanyBackupFile } from './exportOrganization'
+export { restoreOrganization, type RestoreOutcome } from './restoreOrganization'

@@ -1,5 +1,6 @@
 import { analysisEn } from './analysis'
 import { operationsEn } from './operations'
+import { recoveryEn } from './recovery'
 import type { TranslationResource } from './types'
 
 const en: TranslationResource = {
@@ -298,17 +299,6 @@ const en: TranslationResource = {
       startedAt: 'Started',
       clear: 'Clear',
     },
-    backup: {
-      title: 'Company backup',
-      body: 'Downloads one file with all of this company’s products, suppliers, customers, customer statuses and its user list. Keep it somewhere other than this computer.',
-      scope: 'It contains no passwords or sign-in information. It is not a full server backup: it cannot restore user accounts or the server itself.',
-      integrity: 'The file carries a checksum that detects damage or truncation. It does not prove who created it.',
-      export: 'Download company backup',
-      exporting: 'Preparing the backup…',
-      done: 'The backup {{filename}} was prepared and handed to the browser for download.',
-      counts: '{{products}} products, {{suppliers}} suppliers, {{customers}} customers, {{customerStatuses}} customer statuses, {{members}} users.',
-      failed: 'The backup could not be created. No file was produced.',
-    },
   },
   dashboard: {
     title: 'Overview',
@@ -467,6 +457,7 @@ const en: TranslationResource = {
   },
   analysis: analysisEn,
   operations: operationsEn,
+  recovery: recoveryEn,
   quote: {
     quote: 'Quote',
     currency: 'Currency',

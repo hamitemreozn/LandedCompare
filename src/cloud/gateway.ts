@@ -76,6 +76,7 @@ import {
 
 import type { DocumentClient, DocumentRow } from './documents'
 import { createOperationsGateway, type OperationsGateway } from './operations'
+import { createRecoveryGateway, type RecoveryGateway } from './recovery'
 import { createProjectGateway, type ProjectGateway } from './projects'
 
 export type MembershipRole = 'OWNER' | 'ADMIN' | 'MEMBER'
@@ -335,6 +336,7 @@ export interface DataGateway {
   readonly catalog: CatalogGateway
   readonly projects: ProjectGateway
   readonly operations: OperationsGateway
+  readonly recovery: RecoveryGateway
   readonly admin: AdministrationGateway
   /** The signed-in user's id, or null. */
   currentUserId(): Promise<string | null>
@@ -920,6 +922,12 @@ export function createDataGateway(client: CloudClient, options: DataGatewayOptio
       if (rows.length === 0) await assertStillMember(organizationId)
       return rows
     },
+    async whole(name, organizationId) {
+      const rows = await run<DocumentRow[]>(() => client.rpc(name, { p_organization_id: organizationId }))
+      if (!Array.isArray(rows)) throw new CloudError('UNEXPECTED', 'the export was not a list')
+      if (rows.length === 0) await assertStillMember(organizationId)
+      return rows
+    },
     write: (name, organizationId, parameters) =>
       mutate(organizationId, async () => one(await run<DocumentRow[]>(() => client.rpc(name, parameters)))),
   }
@@ -1230,6 +1238,7 @@ export function createDataGateway(client: CloudClient, options: DataGatewayOptio
     catalog,
     projects: createProjectGateway(documents),
     operations: createOperationsGateway(documents),
+    recovery: createRecoveryGateway((organizationId, name, parameters) => mutate(organizationId, () => run<unknown>(() => client.rpc(name, parameters)))),
     admin,
     currentUserId,
     currentUserEmail,
