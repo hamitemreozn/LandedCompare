@@ -17,6 +17,7 @@ import {
 } from '../cloud'
 import type { DocumentClient, DocumentRow } from '../cloud/documents'
 import { createOperationsGateway } from '../cloud/operations'
+import { createRecoveryGateway } from '../cloud/recovery'
 import { createProjectGateway } from '../cloud/projects'
 import { createMemoryDocuments, type MemoryDocuments } from './memoryDocuments'
 
@@ -247,6 +248,8 @@ export function createMemoryCloudGateway(options: {
     documents,
     projects: createProjectGateway(documentClient),
     operations: createOperationsGateway(documentClient),
+    // Every recovery call is an RPC a test defines with `documents.on`.
+    recovery: createRecoveryGateway(async (organizationId, name, parameters) => { failure(); requireActive(organizationId); return documents.call(name, organizationId, parameters) }),
     records: { products, suppliers, customers, customerStatuses },
     recordsFor,
     organizations,

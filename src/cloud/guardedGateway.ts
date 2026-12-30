@@ -35,6 +35,7 @@
 import { CloudError, isCloudError } from './errors'
 import type { OperationsGateway } from './operations'
 import type { ProjectGateway } from './projects'
+import type { RecoveryGateway } from './recovery'
 import type { AdministrationGateway, CatalogGateway, DataGateway, IdentityGateway } from './gateway'
 
 export type IdentityLoss =
@@ -121,5 +122,6 @@ export function guardRuntimeGateway(
     projects: guardAll<ProjectGateway>(gateway.projects, true),
     operations: guardAll<OperationsGateway>(gateway.operations, true),
     admin: guardAll<AdministrationGateway>(gateway.admin, true),
+    recovery: guardAll<RecoveryGateway>(gateway.recovery, true),
   }
 }

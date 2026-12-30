@@ -16,8 +16,10 @@ select
   m.type, m.direction, m.quantity::text as quantity, m.unit, m.occurred_on::text as occurred_on,
   app_private.instant_text(m.recorded_at) as recorded_at, m.posted_by, m.source_kind, m.reason,
   m.reversal_of_movement_id, m.negative_confirmed, m.note,
+  -- In the order things were recorded, which is the order the history is shown
+  -- in: a back-dated entry changes the stock when it is entered.
   trim_scale(sum(case m.direction when 'IN' then m.quantity else -m.quantity end)
-    over (partition by m.organization_id, m.product_id order by m.occurred_on, m.sequence))::text as balance_after,
+    over (partition by m.organization_id, m.product_id order by m.sequence))::text as balance_after,
   (select r.id from app_data.inventory_movements r where r.reversal_of_movement_id = m.id) as reversed_by_movement_id,
   m.outbound_shipment_line_id, m.warehouse_receipt_line_id,
   coalesce(rs.id, os.id) as document_id,

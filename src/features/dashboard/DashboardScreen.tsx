@@ -85,9 +85,6 @@ export function DashboardScreen({ locale }: { readonly locale: SupportedLocale }
   return (
     <div className="page">
       <PageHeading title={t('dashboard.title')} subtitle={t('dashboard.subtitle')} />
-      {runtime.organizationLocked ? (
-        <Banner tone="warning" label={t('common.warning')}>{t('cloudError.organizationLocked')}</Banner>
-      ) : null}
       {error !== undefined ? (
         <Banner tone="danger" label={t('common.error')} note={errorCodeOf(error) === undefined ? undefined : `${t('boot.errorCode')}: ${errorCodeOf(error)}`} actions={
           <button type="button" className="button button--small" onClick={() => void load()}>{t('common.retry')}</button>

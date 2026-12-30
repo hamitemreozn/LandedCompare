@@ -1,5 +1,6 @@
 import type { AnalysisText } from './analysis'
 import type { OperationsText } from './operations'
+import type { RecoveryText } from './recovery'
 
 /**
  * Structural shape every supported-locale resource must satisfy. `en.ts` and
@@ -284,17 +285,6 @@ export interface TranslationResource {
       readonly startedAt: string
       readonly clear: string
     }
-    readonly backup: {
-      readonly title: string
-      readonly body: string
-      readonly scope: string
-      readonly integrity: string
-      readonly export: string
-      readonly exporting: string
-      readonly done: string
-      readonly counts: string
-      readonly failed: string
-    }
   }
   readonly dashboard: {
     readonly title: string
@@ -442,6 +432,7 @@ export interface TranslationResource {
   }
   readonly analysis: AnalysisText
   readonly operations: OperationsText
+  readonly recovery: RecoveryText
   readonly quote: {
     readonly quote: string
     readonly currency: string

@@ -15,8 +15,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useAppRuntime } from '../../app/runtime'
-import { exportOrganizationBackup, type CloudBackupArtifact } from '../../backup/cloud'
-import { downloadBackup } from '../../backup/download'
 import { isCloudError, type MembershipRole, type OrganizationMember } from '../../cloud'
 import { formatInstant } from '../../i18n/format'
 import type { SupportedLocale } from '../../i18n'
@@ -40,6 +38,7 @@ import {
   type InvitationDraft,
   type OrganizationAdministration,
 } from './organizationService'
+import { BackupCard, RestoreCard, WriteGateCard } from './RecoveryCards'
 
 type PendingAction =
   | { readonly kind: 'role'; readonly member: OrganizationMember; readonly role: MembershipRole }
@@ -164,14 +163,17 @@ export function OrganizationScreen({ locale }: { readonly locale: SupportedLocal
         </div>
       </section>
 
+      {runtime.organizationLocked ? <WriteGateCard owner={liveRole === 'OWNER'} /> : null}
+
       {administration !== undefined && !admin ? (
         <Banner tone="info" label={t('common.status')}>{t('organization.memberOnly')}</Banner>
       ) : null}
 
       {admin ? (
-        <BackupCard
-          onDone={(artifact) => setNotice(`${t('organization.backup.done', { filename: artifact.filename })} ${t('organization.backup.counts', artifact.entityCounts)}`)}
-        />
+        <>
+          <BackupCard />
+          {liveRole === 'OWNER' ? <RestoreCard locale={locale} /> : null}
+        </>
       ) : null}
 
       {admin && administration?.members !== undefined ? (
@@ -284,55 +286,6 @@ export function OrganizationScreen({ locale }: { readonly locale: SupportedLocal
 
       {pendingDialog}
     </div>
-  )
-}
-
-/**
- * The backup action. The download is started ONLY after the whole file has
- * been read, built and read back through the strict parser; a failure at any
- * point leaves no file at all.
- */
-function BackupCard({ onDone }: { readonly onDone: (artifact: CloudBackupArtifact) => void }) {
-  const { t } = useTranslation()
-  const runtime = useAppRuntime()
-  const describeError = useDataErrorMessage()
-  const [busy, setBusy] = useState(false)
-  const [failure, setFailure] = useState<unknown>()
-
-  const exportNow = async () => {
-    setBusy(true)
-    setFailure(undefined)
-    try {
-      const artifact = await exportOrganizationBackup(runtime.gateway, runtime.organization.id)
-      downloadBackup(artifact)
-      onDone(artifact)
-    } catch (cause) {
-      setFailure(cause)
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  return (
-    <section className="card">
-      <div className="card__header"><h2 className="card__title">{t('organization.backup.title')}</h2></div>
-      <div className="card__body">
-        <p>{t('organization.backup.body')}</p>
-        <p className="text-muted">{t('organization.backup.scope')}</p>
-        <p className="text-muted">{t('organization.backup.integrity')}</p>
-        {failure !== undefined ? (
-          <Banner tone="danger" label={t('organization.backup.failed')} note={errorCodeOf(failure) === undefined ? undefined : `${t('boot.errorCode')}: ${errorCodeOf(failure)}`}>
-            {describeError(failure)}
-          </Banner>
-        ) : null}
-        <div className="form-actions">
-          <span className="form-actions__spacer" />
-          <button type="button" className="button button--primary" disabled={busy} onClick={() => void exportNow()}>
-            {busy ? t('organization.backup.exporting') : t('organization.backup.export')}
-          </button>
-        </div>
-      </div>
-    </section>
   )
 }
 
