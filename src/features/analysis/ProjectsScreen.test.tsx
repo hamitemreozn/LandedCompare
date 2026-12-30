@@ -98,6 +98,26 @@ describe('projects', () => {
     }))
   })
 
+  it('says so when every supplier has a quote, and adds a new one without leaving the project', async () => {
+    await openProject()
+    await addNeedleAndSuppliers()
+    await enter('Tedarikçi 1: İğne birim fiyatı', '0,5')
+    expect(screen.queryByLabelText('Tedarikçi ekle')).not.toBeInTheDocument()
+    expect(screen.getByText(/Kayıtlı bütün tedarikçileriniz bu projede/)).toBeInTheDocument()
+
+    await harness.user.click(screen.getByRole('button', { name: 'Yeni tedarikçi' }))
+    await enter(/^Teklif veren firmanın adı/, 'tedarikçi 2')
+    await harness.user.click(screen.getByRole('button', { name: 'Ekle' }))
+    expect(screen.getByText(/Bu tedarikçi zaten projede/)).toBeInTheDocument()
+    await enter(/^Teklif veren firmanın adı/, 'Üçüncü Firma')
+    await harness.user.click(screen.getByRole('button', { name: 'Ekle' }))
+    await screen.findByLabelText('Üçüncü Firma: İğne birim fiyatı')
+    await enter('Üçüncü Firma: İğne birim fiyatı', '0,3')
+    // What was typed before is still there.
+    expect(screen.getByLabelText('Tedarikçi 1: İğne birim fiyatı')).toHaveValue('0,5')
+    expect((await harness.gateway.catalog.listSuppliers(ORG)).filter((supplier) => supplier.displayName === 'Üçüncü Firma')).toHaveLength(1)
+  })
+
   it('says which supplier is incomplete and what is missing', async () => {
     await openProject()
     await addNeedleAndSuppliers()

@@ -26,6 +26,7 @@ const CREATE: readonly { readonly route: RouteId; readonly labelKey: string; rea
   { route: 'inbound', labelKey: 'operations.inbound.new', icon: Icons.inbound },
   { route: 'outbound', labelKey: 'operations.outbound.new', icon: Icons.outbound },
   { route: 'reservations', labelKey: 'operations.reservation.new', icon: Icons.reservations },
+  { route: 'inventory', labelKey: 'operations.stock.entry.title', icon: Icons.inventory },
   { route: 'products', labelKey: 'product.newProduct', icon: Icons.products },
   { route: 'suppliers', labelKey: 'supplier.newSupplier', icon: Icons.suppliers },
   { route: 'customers', labelKey: 'customer.newCustomer', icon: Icons.customers },
