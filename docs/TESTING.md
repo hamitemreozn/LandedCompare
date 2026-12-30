@@ -1,5 +1,22 @@
 # Testing
 
+## Current totals
+
+The only place current numbers are kept; every other total in this document is
+the record of the phase it appears under.
+
+| Suite | Command | Result |
+| --- | --- | --- |
+| Unit and component | `npm run test` | 104 files, 1,454 tests |
+| pgTAP | `npm run db:test` | 9 files, 256 assertions |
+| HTTP security | `npm run test:security` | 17 files, 144 tests |
+| Hosted posture | `npm run verify:hosted` | 18 checks |
+
+`.github/workflows/ci.yml` runs the first three, plus lint, typecheck, build,
+`npm audit` and the database lint, on every pull request and on `main`, against
+a throwaway local stack. It holds no credential for the hosted project, so
+`verify:hosted` and `db:advisors` stay manual release steps.
+
 ## Phase 0 tooling
 
 - Test runner: [Vitest](https://vitest.dev/), configured in `vite.config.ts`
@@ -567,6 +584,8 @@ look like a broken quote. The mock is isolated in its own file, like
 
 ## Future priority
 
+*Historical — written before Phase 6; the re-audit it asks for took place.*
+
 Phases 0–5 form Checkpoint 1 — the calculation and comparison engine is
 functionally complete and UI-independent. Phases 0–5 have been through one
 independent adversarial audit and this remediation; the next step is a
@@ -584,7 +603,7 @@ container runtime: 75 files, 1121 assertions, none of which know the cloud
 exists. Two new suites sit beside it, and the split between them is not
 organisational — each one is blind to something the other sees.
 
-### `npm run db:test` — pgTAP, 105 assertions in six files
+### `npm run db:test` — pgTAP (105 assertions in six files at Phase 10)
 
 Runs inside the database, in a transaction that is rolled back.
 
@@ -602,7 +621,7 @@ names, so an object added by a later phase is inside its scope automatically. An
 assertion phrased as "`app_data.products` has RLS" would pass forever while
 `app_data.quotes` did not.
 
-### `npm run test:security` — HTTP, 37 assertions in four files
+### `npm run test:security` — HTTP (37 assertions in four files at Phase 10)
 
 Runs `supabase db reset` first, so **the migration chain is replayed from an
 empty database on every run** rather than on the days somebody remembers. Then
@@ -624,7 +643,7 @@ dashboard edit can change, and no in-database assertion can see it.
 The suite is excluded from `npm run test` by filename, so a developer without
 Docker keeps the whole of Phases 0–9.
 
-### `npm run verify:hosted` — twelve checks against a deployed project
+### `npm run verify:hosted` — eighteen checks against a deployed project
 
 Unauthenticated, and creates nothing — which is what makes it safe to point at
 production before anybody exists on it. It asks the server what it is actually
@@ -640,7 +659,7 @@ the sign-up probe now sends a one-character password — GoTrue evaluates
 `signup_disabled` and a broken one refuses the password before writing anything.
 
 The script refuses to run if handed a secret key: `service_role` bypasses the
-posture every check exists to confirm, so all twelve would pass while proving
+posture every check exists to confirm, so all of them would pass while proving
 nothing.
 
 ### `npm run db:advisors` — hosted security-advisor release gate
@@ -796,8 +815,8 @@ tests in fourteen files. Current totals are in the next section.
 ## Phase 12 — security correction pass
 
 *Historical totals at this pass:* 89 files, 1,299 unit tests; 242 pgTAP
-assertions; 126 HTTP tests in sixteen files. Current totals are in the final
-section below. At this pass the totals line read:
+assertions; 126 HTTP tests in sixteen files. Current totals are at the top
+of this document. At this pass the totals line read:
 **89 files, 1,299 unit tests** (three consecutive full runs
 green); **242 pgTAP assertions in nine files**; **126 HTTP tests in sixteen
 files**; lint, typecheck, build (bundle secret scan included) and `db:lint`
@@ -825,8 +844,8 @@ budget instead of relying on the 5 s default; its assertions are unchanged.
 ## Phase 12 — final credential correction
 
 *Historical totals at this pass:* 90 files, 1,307 unit tests; 247 pgTAP
-assertions; 135 HTTP tests in sixteen files. Current totals are in the final
-onboarding section below. At this pass the totals line read:
+assertions; 135 HTTP tests in sixteen files. Current totals are at the top
+of this document. At this pass the totals line read:
 **90 files, 1,307 unit tests** (two consecutive full runs
 green); **247 pgTAP assertions in nine files**; **135 HTTP tests in sixteen
 files** (two consecutive full runs green, the second against a mailbox holding
@@ -859,9 +878,9 @@ play the invited person through the local mail capture (Mailpit, port 54324,
 | A2 — the same password smuggled into `request_id`, shape unchanged | red: the account was confirmed behind the person's back (the unaccepted-invitation check) |
 | B — `generateLink({ type: 'invite' })` and the resulting link smuggled into `request_id`, shape unchanged | red at the direct check: following the link X received yielded U's session |
 
-## Phase 12 — final onboarding and login-CSRF corrections (current totals)
+## Phase 12 — final onboarding and login-CSRF corrections
 
-Current result (after the advisor-policy remediation): **92 files, 1,329 unit tests**;
+Result at Phase 12 closeout (after the advisor-policy remediation): **92 files, 1,329 unit tests**;
 **256 pgTAP assertions in nine files**; **141 HTTP tests in seventeen files**;
 lint, typecheck, build (bundle secret scan) and `db:lint` clean; **18/18 hosted
 checks**; thirteen migrations from a clean reset and a matching hosted history
@@ -891,3 +910,15 @@ wording and result-count footer alignment were manually accepted in production.
 | `complete_provisioning` derives the onboarding flag from `p_created_here` again (the old defect) | the orphan-retry regression: the re-invited orphan's profile had `must_change_password = false` — red |
 | the "different account already signed in" check disabled in `useApplicationBoot` | the real-stack login-CSRF test (no confirmation shown) and three unit tests — red |
 | §31.9: the old shortcut restored — "if the link's decoded `sub` equals the signed-in user, skip confirmation" | the real-stack forged-claim regression E, invite and recovery (no confirmation shown) and three unit tests (the two "claims name the signed-in account itself" cases and "once Auth answers") — red. A one-off probe under the same perturbation (not kept) confirmed the actual attack: the real App booted straight into B's company with no question and `currentUserId()` = B |
+
+## Post-Phase 12.7 maintenance
+
+Each defect was reproduced first; each test fails without its fix.
+
+| Defect | Test |
+| --- | --- |
+| An unexpected error during boot left "connecting…" on screen for ever | `src/App.test.tsx`, "unexpected failures never leave a dead screen" |
+| A screen that threw while rendering blanked the whole application | the same block: the navigation survives one broken screen; a failure outside every screen shows the crash screen |
+| Signing out on an unstable connection could end the person's sessions on every device: the first request lost, the follow-up revoking all of them | `src/cloud/security/offlineLogout.security.test.ts`, against real GoTrue |
+| After a saved password whose next step failed, retrying the same password was refused | the same file, "choosing a password that is already in place"; `src/App.test.tsx`, "choosing a password", for the wording |
+| The engine read `0x10` as 16 and `1_000` as 1000 | `src/domain/monetary/Money.test.ts` |

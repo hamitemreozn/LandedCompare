@@ -987,7 +987,7 @@ decisions don't accidentally violate them:
 - Order multiple (a Phase 3 "should have"), weight/volume allocation, and
   item-level costs remain deferred — see
   [Calculation Rules](CALCULATION_RULES.md).
-- **The backend is now planned, not hypothetical.** Phases 0–9 ran with no
+- **The backend exists (Phases 10–12, below).** Phases 0–9 ran with no
   server, and the entity boundaries and UUID identity chosen then are what make
   the move a port rather than a redesign. What is still refused is speculative
   indirection: no repository interface per entity, no unit-of-work abstraction
@@ -1004,10 +1004,8 @@ decisions don't accidentally violate them:
 
 ## Phase 10 foundation and Phase 11 active catalogue
 
-**Current status.** Phases 10 and 11 and the Audit A remediation are committed
-and deployed; **Audit A = PASS**. Phase 12 is implemented, deployed and under
-final pre-commit review: local and hosted migration histories match at 13/13,
-with no pending or hosted-only migration.
+**Current status** is in the [README](../README.md). Everything this section
+describes is committed and deployed.
 
 Canonical design: [Cloud & Multi-User
 Architecture](CLOUD_MULTIUSER_ARCHITECTURE.md), with an implementation report in

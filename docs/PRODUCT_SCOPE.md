@@ -10,12 +10,10 @@ MVP includes and excludes, and which product decisions are still open.
 - Layering and module boundaries → [Architecture](ARCHITECTURE.md)
 - Financial rules → [Calculation Rules](CALCULATION_RULES.md)
 
-Status as of Phase 9.5: the calculation/comparison engine (Phases 0–5), the i18n
-foundation (Phase 6), local persistence and backup (Phases 7–8) and the first
-screens — application boot, products, suppliers, customers (Phase 9) — are
-implemented. Nothing described below as "operational" exists in code yet, and
-nothing multi-user does either: the cloud architecture is designed (Phase 9.5)
-and built from Phase 10 onward.
+What is built and what is not is stated in the [README](../README.md): the
+engine, accounts and access, the shared catalogue and the company backup export
+exist; the screens for quotation comparison (§5.1) and everything operational
+(§5.3–§5.7) do not.
 
 ---
 
@@ -78,14 +76,15 @@ fail that test and are listed as out of scope in §6.
 ### Shared, server-authoritative, and still free to run
 
 The pilot runs on **several computers** at the company — the owner's machine,
-the office, the warehouse — as a desktop application on Windows and macOS, with a
-browser as the development client. All shared business data lives in one hosted
+the office, the warehouse. Today that is the web application in a browser; the
+Windows and macOS desktop packages are planned for Phase 22. All shared business data lives in one hosted
 PostgreSQL database, which is the single source of truth. No device holds an
 authoritative copy of anything. See
 [Cloud & Multi-User Architecture](CLOUD_MULTIUSER_ARCHITECTURE.md).
 
-It still costs **$0/month** to operate: one Supabase Free project, no domain, no
-paid hosting, no email provider, no paid plan of any kind. Nothing in the
+It still costs **$0/month** to operate: one Supabase Free project, static
+hosting on Vercel, a custom SMTP provider for invitations, no domain and no paid
+plan required. Nothing in the
 architecture requires one.
 
 Three consequences follow, and all three are binding:
@@ -382,7 +381,7 @@ Not in the pilot MVP, and not partially started "to make it easier later".
 - **Real-time push updates.** Correctness comes from database transactions, not
   from message delivery; a refresh-after-mutation model is correct for this many
   users ([Cloud & Multi-User Architecture](CLOUD_MULTIUSER_ARCHITECTURE.md) §23).
-- Self-service registration, self-service password reset, email invitations,
+- Self-service registration, self-service password reset,
   Google/Microsoft sign-in, SSO/SAML, multi-factor authentication.
 - Fine-grained permissions beyond the three roles — no per-module rights, no
   groups, no delegation, no permission matrix.

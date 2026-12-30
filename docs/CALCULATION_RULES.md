@@ -14,6 +14,11 @@ combined*, not any landed-cost formula — no such formula exists yet.
   [decimal.js](https://github.com/MikeMcl/decimal.js) exact decimal values,
   parsed from strings. `number`-based binary floating-point (`0.1 + 0.2 !==
   0.3`) is never the source of truth for a financial value.
+- **Only plain decimal text is accepted:** digits, an optional leading `-`, an
+  optional `.digits`. `0x10`, `1e3`, `1_000`, `.5`, `+5` and `1,5` are
+  `InvalidDecimalError`, although decimal.js could read most of them — a typing
+  mistake must not become a different amount. Locale input (`12,5`) is
+  converted before it reaches the engine.
 - **Precision is kept high through intermediate calculation on purpose.**
   decimal.js is configured for 34 significant digits (`src/domain/monetary/decimal.ts`),
   comparable to IEEE 754 decimal128. This is intermediate *calculation*
