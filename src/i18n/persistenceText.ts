@@ -95,6 +95,17 @@ export const CLOUD_ERROR_TRANSLATION_KEY: Record<CloudErrorCode, string> = {
   DUPLICATE_KEY: 'dataError.duplicateKey',
   RECORD_NOT_FOUND: 'dataError.recordNotFound',
   RECORD_INVALID: 'dataError.recordInvalid',
+  STATE_CONFLICT: 'operations.refusal.STATE_CONFLICT',
+  DOCUMENT_IN_USE: 'operations.refusal.DOCUMENT_IN_USE',
+  NEGATIVE_STOCK: 'operations.refusal.NEGATIVE_STOCK',
+  RESERVED_STOCK: 'operations.refusal.RESERVED_STOCK',
+  INSUFFICIENT_AVAILABLE: 'operations.refusal.INSUFFICIENT_AVAILABLE',
+  DISCREPANCY_REASON: 'operations.refusal.DISCREPANCY_REASON',
+  OPENING_EXISTS: 'operations.refusal.OPENING_EXISTS',
+  ALREADY_REVERSED: 'operations.refusal.ALREADY_REVERSED',
+  RESERVATION_INACTIVE: 'operations.refusal.RESERVATION_INACTIVE',
+  RETURN_EXCEEDS_DISPATCH: 'operations.refusal.RETURN_EXCEEDS_DISPATCH',
+  STOCK_UNIT_LOCKED: 'operations.refusal.STOCK_UNIT_LOCKED',
   UNEXPECTED: 'cloudError.unexpected',
 }
 

@@ -1,4 +1,5 @@
 import { analysisTr } from './analysis'
+import { operationsTr } from './operations'
 import type { TranslationResource } from './types'
 
 const tr: TranslationResource = {
@@ -466,6 +467,7 @@ const tr: TranslationResource = {
     historicalNote: 'Mevcut müşteri geçmişi korunur.',
   },
   analysis: analysisTr,
+  operations: operationsTr,
   quote: {
     quote: 'Teklif',
     currency: 'Para Birimi',

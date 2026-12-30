@@ -1,4 +1,5 @@
 import { analysisEn } from './analysis'
+import { operationsEn } from './operations'
 import type { TranslationResource } from './types'
 
 const en: TranslationResource = {
@@ -466,6 +467,7 @@ const en: TranslationResource = {
     historicalNote: 'Existing customer history is preserved.',
   },
   analysis: analysisEn,
+  operations: operationsEn,
   quote: {
     quote: 'Quote',
     currency: 'Currency',

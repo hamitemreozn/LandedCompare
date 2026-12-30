@@ -16,6 +16,7 @@ import {
   type SupplierRecord,
 } from '../cloud'
 import type { DocumentClient, DocumentRow } from '../cloud/documents'
+import { createOperationsGateway } from '../cloud/operations'
 import { createProjectGateway } from '../cloud/projects'
 import { createMemoryDocuments, type MemoryDocuments } from './memoryDocuments'
 
@@ -234,12 +235,18 @@ export function createMemoryCloudGateway(options: {
       if (row === undefined) throw new CloudError('RECORD_NOT_FOUND', 'record not found')
       return row
     },
+    async newest(view, organizationId, page) {
+      return documents.rows(view, organizationId)
+        .filter((row) => row[page.column] === page.value && (page.before === undefined || Number(row[page.orderBy]) < page.before))
+        .sort((left, right) => Number(right[page.orderBy]) - Number(left[page.orderBy])).slice(0, page.limit)
+    },
     async write(name, organizationId, parameters) { requireActive(organizationId); return documents.call(name, organizationId, parameters) as DocumentRow },
   }
 
   const gateway: MemoryCloud = {
     documents,
     projects: createProjectGateway(documentClient),
+    operations: createOperationsGateway(documentClient),
     records: { products, suppliers, customers, customerStatuses },
     recordsFor,
     organizations,

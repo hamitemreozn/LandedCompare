@@ -115,3 +115,4 @@ export {
 
 export { guardRuntimeGateway, type IdentityLoss } from './guardedGateway'
 export * from './projects'
+export * from './operations'

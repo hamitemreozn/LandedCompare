@@ -27,6 +27,31 @@
  * remedies, and "your account is not attached to a company" is not a fault at
  * all.
  */
+/**
+ * The rules of stock and documents (docs/DATA_MODEL.md §11), as the server
+ * names them in a refusal's `detail`. Each has its own sentence, because each
+ * has its own remedy. NEGATIVE_STOCK and RESERVED_STOCK are the two a user may
+ * confirm and repeat.
+ */
+export const OPERATION_REFUSALS = [
+  'STATE_CONFLICT',
+  'DOCUMENT_IN_USE',
+  'NEGATIVE_STOCK',
+  'RESERVED_STOCK',
+  'INSUFFICIENT_AVAILABLE',
+  'DISCREPANCY_REASON',
+  'OPENING_EXISTS',
+  'ALREADY_REVERSED',
+  'RESERVATION_INACTIVE',
+  'RETURN_EXCEEDS_DISPATCH',
+  'STOCK_UNIT_LOCKED',
+] as const
+export type OperationRefusal = (typeof OPERATION_REFUSALS)[number]
+
+function isOperationRefusal(value: string): value is OperationRefusal {
+  return (OPERATION_REFUSALS as readonly string[]).includes(value)
+}
+
 export type CloudErrorCode =
   /** The device has no network at all. */
   | 'OFFLINE'
@@ -74,6 +99,8 @@ export type CloudErrorCode =
   | 'DUPLICATE_KEY'
   | 'RECORD_NOT_FOUND'
   | 'RECORD_INVALID'
+  /** A refusal by a stock or document rule: see OPERATION_REFUSALS. */
+  | OperationRefusal
   /** Anything unclassified. Never a raw message. */
   | 'UNEXPECTED'
 
@@ -183,6 +210,7 @@ export function cloudErrorFromPostgrest(
   }
 
   if (code === SQLSTATE_RAISE_EXCEPTION) {
+    if (isOperationRefusal(detail)) return new CloudError(detail, 'a stock or document rule refused the operation')
     switch (detail) {
       case 'STALE_WRITE':
         return new CloudError('STALE_WRITE', 'the record changed since it was read')
