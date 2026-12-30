@@ -19,7 +19,7 @@ async function open(hash: string, prepare: (gateway: ReturnType<typeof createMem
   harness = await renderApp({ gateway, hash })
 }
 const calls = (name: string) => harness.gateway.documents.calls.filter((call) => call.name === name).map((call) => call.parameters)
-const click = (name: string | RegExp, within_: HTMLElement = document.body) => harness.user.click(within(within_).getByRole('button', { name }))
+const click = async (name: string | RegExp, within_: HTMLElement = document.body) => harness.user.click(await within(within_).findByRole('button', { name }))
 /** The form's own listbox, as opposed to the plain select inside a table row. */
 async function choose(label: string, option: string): Promise<void> {
   await harness.user.click(await screen.findByRole('combobox', { name: label }))
