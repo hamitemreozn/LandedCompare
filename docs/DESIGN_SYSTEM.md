@@ -168,8 +168,10 @@ visible text gets its name from `aria-label`.
 
 - **Page frame**: `PageHeading` (way back, title, status, one action) and
   `DocumentList` / `ListToolbar` for lists.
-- **Tables** are plain HTML tables. In a list the whole row opens the record,
-  through the one real link in it. Below 640px each row becomes a card with
+- **Tables** are plain HTML tables. In a list the whole row opens the record:
+  [`openRow`](../src/features/shared/openRow.ts) clicks the one real link in it.
+  The link is never stretched over the row in CSS; in Safari it then covers the
+  whole page. Below 640px each row becomes a card with
   every figure beside the name of its column;
   [`useStackedTables`](../src/ui/useStackedTables.ts) puts those names there
   once for all tables.
@@ -240,6 +242,9 @@ codebase owns.
 - The account menu holds identity, company, theme, language and sign-out.
 
 ## Accessibility
+
+Try every change in Safari as well as Chrome: the owner uses Safari, and the
+first version of the redesign was unusable there although every test passed.
 
 Checked with axe-core on every screen, light and dark, at 1440 and 390 px
 (no findings, 30 December 2026), and by keyboard. Motion is limited to short

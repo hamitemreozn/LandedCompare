@@ -1,4 +1,5 @@
 /** What teaches the application: the search, the help beside each screen, and the addresses that open a form. */
+import { readFileSync } from 'node:fs'
 import { afterEach, describe, expect, it } from 'vitest'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { ROUTE_IDS } from '../../app/routes'
@@ -137,5 +138,39 @@ describe('forms have addresses of their own', () => {
   it('says so when an address names a record that is not there', async () => {
     harness = await renderApp({ hash: '#/products/52000000-0000-4000-8000-00000000dead' })
     expect(await screen.findByText('Kayıt bulunamadı')).toBeInTheDocument()
+  })
+})
+
+describe('a row of a list', () => {
+  const list = async () => {
+    harness = await renderApp({ gateway: await withRecords(), hash: '#/purchases' })
+    return (await screen.findByRole('link', { name: 'PO-2026-0001' })).closest('tr')!
+  }
+
+  it('opens its record wherever it is clicked', async () => {
+    await harness.user.click(within(await list()).getByText('Tedarikçi 1'))
+    await waitFor(() => expect(window.location.hash).toBe('#/purchases/60000000-0000-4000-8000-000000000001'))
+  })
+
+  it('lets a new-tab click through to the link', async () => {
+    const row = await list()
+    const seen: boolean[] = []
+    row.querySelector('a')!.addEventListener('click', (event) => { seen.push(event.metaKey); event.preventDefault() })
+    fireEvent.click(within(row).getByText('Tedarikçi 1'), { metaKey: true })
+    expect(seen).toEqual([true])
+  })
+
+  it('leaves the buttons in it alone', async () => {
+    harness = await renderApp({ gateway: await withRecords(), hash: '#/products' })
+    const row = (await screen.findByRole('link', { name: 'Nitril eldiven' })).closest('tr')!
+    await harness.user.click(within(row).getByRole('button', { name: 'Pasife Al' }))
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    expect(window.location.hash).toBe('#/products')
+  })
+
+  it('never stretches a link over its surroundings', () => {
+    // In Safari a table row does not contain it: the last row then covers the menu.
+    const css = readFileSync('src/ui/components.css', 'utf8')
+    for (const [rule] of css.matchAll(/[^{}]*table[^{}]*\{[^}]*\}/g)) expect(rule).not.toMatch(/position:\s*absolute/)
   })
 })

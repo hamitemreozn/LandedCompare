@@ -24,6 +24,7 @@ import { ListToolbar, PageHeading, ResultCount, type SortOption } from '../share
 import { errorCodeOf, useDataErrorMessage } from '../shared/useDataErrorMessage'
 import { useMasterDataList, type SortComparator } from '../shared/useMasterDataList'
 import { ProductForm } from './ProductForm'
+import { openRow } from '../shared/openRow'
 import {
   EMPTY_PRODUCT_DRAFT,
   listProducts,
@@ -202,7 +203,7 @@ export function ProductsScreen({ locale, recordId, creating }: {
           ) : (
             <>
               <div className="table-wrap">
-                <table className="table table--rows">
+                <table className="table table--rows" onClick={openRow}>
                   <caption className="visually-hidden">{t('product.title')}</caption>
                   <thead>
                     <tr>

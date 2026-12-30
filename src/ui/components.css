@@ -1562,9 +1562,9 @@ p.card__body {
   color: var(--text-muted);
 }
 
-/* The whole row opens the record; anything else in it stays its own target. */
-.table--rows tbody tr {
-  position: relative;
+/* The whole row opens the record (openRow.ts); anything else in it stays its own target. */
+.table--rows tbody tr:has(a.table__primary) {
+  cursor: pointer;
 }
 
 .table--rows tbody tr:hover {
@@ -1579,29 +1579,8 @@ p.card__body {
   text-decoration: none;
 }
 
-.table--rows a.table__primary::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-}
-
 .table--rows tbody tr:hover a.table__primary {
   text-decoration: underline;
-}
-
-.table--rows a.table__primary:focus-visible {
-  outline: 0;
-}
-
-.table--rows a.table__primary:focus-visible::after {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: -2px;
-  border-radius: var(--radius-md);
-}
-
-.table--rows td :is(a:not(.table__primary), button) {
-  position: relative;
-  z-index: 1;
 }
 
 .table .num {

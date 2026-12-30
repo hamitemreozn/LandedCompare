@@ -17,6 +17,7 @@ import { compareText, compareUpdatedAtDescending, optionalText } from '../shared
 import { ListToolbar, PageHeading, ResultCount } from '../shared/MasterDataPage'
 import { useMasterDataList, type SortComparator } from '../shared/useMasterDataList'
 import { newId } from './projectDraft'
+import { openRow } from '../shared/openRow'
 
 const SORTS: Readonly<Record<string, SortComparator<ProjectSummary>>> = {
   updated: compareUpdatedAtDescending,
@@ -79,7 +80,7 @@ export function ProjectsScreen({ locale, creating }: { readonly locale: Supporte
           />
           {list.visible.length === 0 ? <EmptyState title={t('list.noResults')} body={t('list.noResultsHint')} /> : (
             <>
-              <div className="table-wrap"><table className="table table--rows">
+              <div className="table-wrap"><table className="table table--rows" onClick={openRow}>
                 <caption className="visually-hidden">{t('analysis.title')}</caption>
                 <thead><tr>
                   <th scope="col">{t('analysis.name')}</th><th scope="col">{t('analysis.contents')}</th><th scope="col">{t('analysis.baseCurrency')}</th>

@@ -26,6 +26,7 @@ import { LoadingCard, MissingRecord } from '../shared/DocumentParts'
 import { compareText, compareUpdatedAtDescending } from '../shared/masterData'
 import { ListToolbar, PageHeading, ResultCount, type SortOption } from '../shared/MasterDataPage'
 import { errorCodeOf, useDataErrorMessage } from '../shared/useDataErrorMessage'
+import { openRow } from '../shared/openRow'
 import {
   useMasterDataList,
   type MasterDataRecord,
@@ -221,7 +222,7 @@ export function PartyScreen<T extends PartyRecordShape>(props: PartyScreenProps<
           ) : (
             <>
               <div className="table-wrap">
-                <table className="table table--rows">
+                <table className="table table--rows" onClick={openRow}>
                   <caption className="visually-hidden">{props.title}</caption>
                   <thead>
                     <tr>

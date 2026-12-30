@@ -9,6 +9,7 @@ import { PageHeading, ResultCount, SearchInput } from './MasterDataPage'
 import { Select } from '../../ui/Select'
 import type { Loaded } from './useDocuments'
 import type { Progress } from '../../cloud'
+import { openRow } from './openRow'
 
 export interface Column<T> {
   readonly header: string
@@ -69,7 +70,7 @@ export function DocumentList<T extends { readonly id: string; readonly createdAt
           {visible.length === 0 && status === 'OPEN' && search.trim() === '' ? (
             <EmptyState title={t('operations.common.noneOpen')} body={t('operations.common.noneOpenHint')} action={<button type="button" className="button" onClick={() => setStatus('ALL')}>{t('operations.common.showAll')}</button>} />
           ) : visible.length === 0 ? <EmptyState title={t('list.noResults')} body={t('list.noResultsHint')} /> : (
-            <div className="table-wrap"><table className="table table--rows">
+            <div className="table-wrap"><table className="table table--rows" onClick={openRow}>
               <caption className="visually-hidden">{title}</caption>
               <thead><tr>{columns.map((column) => <th key={column.header} scope="col" className={column.numeric === true ? 'num' : undefined}>{column.header}</th>)}</tr></thead>
               <tbody>{visible.map((row) => (
