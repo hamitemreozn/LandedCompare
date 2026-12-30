@@ -550,6 +550,40 @@ update app_data.profiles set must_change_password = true where user_id = '<user 
    configured SMTP provider; its link lands on the application, which accepts a
    `recovery` link exactly like an invitation and asks for a new password.
 
+### A lost OWNER account — an operator procedure
+
+Only an OWNER can make another OWNER, so when the only one cannot sign in the
+application has no way out. Try the password recovery above first. If that
+mailbox is lost too, make an existing active member an OWNER in the Supabase
+dashboard, SQL Editor. It writes the same audit event the application would,
+without an actor:
+
+```sql
+with target as (
+  select m.organization_id, m.user_id, m.role as old_role, u.email
+  from app_data.memberships m
+  join auth.users u on u.id = m.user_id
+  where lower(u.email) = '<e-mail of an active member, in lower case>' and m.status = 'ACTIVE' and m.role <> 'OWNER'
+), changed as (
+  update app_data.memberships m set role = 'OWNER'
+  from target t
+  where m.organization_id = t.organization_id and m.user_id = t.user_id
+  returning m.user_id, m.role
+), logged as (
+  insert into app_data.admin_events (organization_id, event_type, subject_user_id, details)
+  select organization_id, 'MEMBER_ROLE_CHANGED', user_id,
+         jsonb_build_object('old_role', old_role, 'new_role', 'OWNER')
+  from target
+)
+select t.email, t.old_role, c.role as new_role
+from target t join changed c using (user_id);
+```
+
+One row means it worked; no rows means there is no such active member, or it is
+an OWNER already. The person reloads the application. The former OWNER stays
+one until the new one changes that on the company screen. Keep two OWNER
+accounts, so that this is not needed again.
+
 The pilot is active with the real OWNER and an additional user. Do not create
 further production users or enter, import or alter production business data
 without explicit authorisation.
